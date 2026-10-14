@@ -8,19 +8,21 @@
  *   • Searches verified service providers (users.role = 'provider') that are
  *     mapped to a category in `provider_services`.
  *   • When lat/lng are supplied, results are filtered with PostGIS
- *     ST_DWithin (geography, meters) and ordered by great-circle distance
- *     computed with ST_DistanceSphere.
+ *     ST_DWithin (geography, meters) on the generated `users.location` column
+ *     and ordered by the index-backed KNN operator `<->`.
  *   • Without coordinates it still returns the top providers for the
- *     category (ordered by verified → rating), so "typed location only"
- *     searches keep working.
+ *     category (ordered by verified → rating → id).
  *   • Unknown categories are reported via `matched: false` so the UI can
  *     suggest nearby categories instead of showing a hollow result.
+ *   • Paginated with page/limit (limit capped at MAX_PAGE_SIZE) and a stable
+ *     ORDER BY (ties broken by users.id), returning `total` and `hasMore`.
  */
 import pool from '../config/db.js';
 
 const DEFAULT_RADIUS_KM = 3;
 const MAX_RADIUS_KM = 50;
-const MAX_RESULTS = 50;
+const DEFAULT_PAGE_SIZE = 10;
+const MAX_PAGE_SIZE = 20;
 
 const toNum = (value, fallback = null) => {
   if (value === undefined || value === null || value === '') return fallback;
@@ -37,6 +39,14 @@ export async function search(req, res) {
   const lat = toNum(req.query.lat);
   const lng = toNum(req.query.lng);
   const hasCoords = isValidLat(lat) && isValidLng(lng);
+
+  const page = Math.max(1, Math.trunc(toNum(req.query.page, 1)));
+  const limit = clamp(
+    Math.trunc(toNum(req.query.limit, DEFAULT_PAGE_SIZE)),
+    1,
+    MAX_PAGE_SIZE
+  );
+  const offset = (page - 1) * limit;
 
   try {
     // 1) Normalize the requested category to a real service_categories row.
@@ -62,54 +72,69 @@ export async function search(req, res) {
 
     if (categoryId != null) {
       params.push(categoryId);
-      where.push(`ps.category_id = $${params.length}`);
-    }
-
-    let distanceSelect = 'NULL AS distance_km';
-    if (hasCoords) {
-      params.push(lng, lat, radiusKm * 1000); // $N-2 = lng, $N-1 = lat, $N = radius(m)
+      // EXISTS instead of a join so a provider never appears twice (this is
+      // what made the old DISTINCT ON necessary) and pagination stays exact.
       where.push(
-        'u.lat IS NOT NULL AND u.lng IS NOT NULL',
-        `ST_DWithin(
-           ST_MakePoint(u.lng, u.lat)::geography,
-           ST_MakePoint($${params.length - 2}, $${params.length - 1})::geography,
-           $${params.length}
+        `EXISTS (
+           SELECT 1 FROM provider_services ps
+           WHERE ps.provider_id = u.id AND ps.category_id = $${params.length}
          )`
       );
-      distanceSelect =
-        `(ST_DistanceSphere(
-           ST_MakePoint(u.lng, u.lat)::geometry,
-           ST_MakePoint($${params.length - 2}, $${params.length - 1})::geometry
-         ) / 1000.0) AS distance_km`;
     }
 
-    const sql = `
-      SELECT id, name, rating, verified, service_radius_km, distance_km
-      FROM (
-        SELECT DISTINCT ON (u.id)
-          u.id,
-          TRIM(u.first_name || ' ' || u.last_name) AS name,
-          u.rating,
-          u.verified,
-          u.service_radius_km,
-          ${distanceSelect}
-        FROM users u
-        JOIN provider_services ps ON ps.provider_id = u.id
-        ${where.length ? 'WHERE ' + where.join('\n  AND ') : ''}
-        ORDER BY u.id,
-          ${hasCoords ? 'distance_km ASC NULLS LAST,' : ''}
-          CASE WHEN u.verified THEN 0 ELSE 1 END,
-          u.rating DESC NULLS LAST
-      ) t
-      ORDER BY
-        ${hasCoords ? 't.distance_km ASC NULLS LAST,' : ''}
-        CASE WHEN t.verified THEN 0 ELSE 1 END,
-        t.rating DESC NULLS LAST,
-        t.id ASC
-      LIMIT ${MAX_RESULTS}
-    `;
+    let distanceSelect = 'NULL::double precision AS distance_km';
+    let orderBy;
 
-    const result = await pool.query(sql, params);
+    if (hasCoords) {
+      params.push(lng);
+      const lngIdx = params.length;
+      params.push(lat);
+      const latIdx = params.length;
+      params.push(radiusKm * 1000);
+      const radiusIdx = params.length;
+
+      const point = `ST_SetSRID(ST_MakePoint($${lngIdx}, $${latIdx}), 4326)::geography`;
+      where.push(
+        'u.location IS NOT NULL',
+        `ST_DWithin(u.location, ${point}, $${radiusIdx})`
+      );
+      distanceSelect = `(u.location <-> ${point}) / 1000.0 AS distance_km`;
+      // KNN ordering on the GiST-indexed geography column, ties broken by id.
+      orderBy = `u.location <-> ${point} ASC, u.id ASC`;
+    } else {
+      orderBy = `CASE WHEN u.verified THEN 0 ELSE 1 END, u.rating DESC NULLS LAST, u.id ASC`;
+    }
+
+    const whereSql = where.join(' AND ');
+
+    // 3) Total count (same filters, no limit/offset).
+    const countResult = await pool.query(
+      `SELECT COUNT(*)::int AS total FROM users u WHERE ${whereSql}`,
+      params
+    );
+    const total = countResult.rows[0] ? countResult.rows[0].total : 0;
+
+    // 4) The page of results.
+    const rowParams = params.concat([limit, offset]);
+    const limitIdx = rowParams.length - 1;
+    const offsetIdx = rowParams.length;
+
+    const rowsResult = await pool.query(
+      `SELECT
+         u.id,
+         TRIM(u.first_name || ' ' || u.last_name) AS name,
+         u.rating,
+         u.verified,
+         u.service_radius_km,
+         ${distanceSelect}
+       FROM users u
+       WHERE ${whereSql}
+       ORDER BY ${orderBy}
+       LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
+      rowParams
+    );
+
+    const providers = rowsResult.rows;
 
     return res.json({
       query: {
@@ -117,10 +142,15 @@ export async function search(req, res) {
         lat: hasCoords ? lat : null,
         lng: hasCoords ? lng : null,
         radiusKm: hasCoords ? radiusKm : null,
+        page,
+        limit,
       },
       matched: categoryInput ? categoryId != null : true,
-      total: result.rows.length,
-      providers: result.rows,
+      total,
+      page,
+      limit,
+      hasMore: offset + providers.length < total,
+      providers,
     });
   } catch (error) {
     console.error('[search] error:', error.message);

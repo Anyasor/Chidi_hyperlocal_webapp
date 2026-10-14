@@ -9,7 +9,11 @@ import pool from '../config/db.js';
 
 /**
  * Find pending jobs within radiusKm of (lat, lng).
- * Uses ST_DWithin/ST_DistanceSphere or ST_Distance with geography for accuracy.
+ *
+ * Filters on the generated `jobs.location geography(Point,4326)` column with
+ * ST_DWithin (metres) and orders with the GiST-index-backed KNN operator `<->`.
+ * Params: $1 = lat, $2 = lng, $3 = radius (metres).
+ *
  * @param {number} lat - Provider latitude (WGS84)
  * @param {number} lng - Provider longitude (WGS84)
  * @param {number} radiusKm - Search radius in kilometers
@@ -21,8 +25,8 @@ export async function getNearbyJobs(lat, lng, radiusKm = 10) {
   }
 
   const radiusMeters = Math.max(0, Number(radiusKm) * 1000);
+  const point = `ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography`;
 
-  // Prefer PostGIS geography for great-circle distance; fallback-safe SQL
   const sql = `
     SELECT
       j.id,
@@ -39,25 +43,13 @@ export async function getNearbyJobs(lat, lng, radiusKm = 10) {
       j.customer_id,
       j.created_at,
       j.scheduled_at,
-      CASE
-        WHEN j.lat IS NOT NULL AND j.lng IS NOT NULL
-          THEN (ST_DistanceSphere(
-                 ST_MakePoint(j.lng, j.lat)::geometry,
-                 ST_MakePoint($2, $1)::geometry
-               ) / 1000.0)
-        ELSE NULL
-      END AS distance_km
+      (j.location <-> ${point}) / 1000.0 AS distance_km
     FROM jobs j
     LEFT JOIN service_categories c ON c.id = j.category_id
     WHERE j.status = 'pending'
-      AND j.lat IS NOT NULL
-      AND j.lng IS NOT NULL
-      AND ST_DWithin(
-            ST_MakePoint(j.lng, j.lat)::geography,
-            ST_MakePoint($2, $1)::geography,
-            $3
-          )
-    ORDER BY distance_km ASC NULLS LAST, j.created_at DESC
+      AND j.location IS NOT NULL
+      AND ST_DWithin(j.location, ${point}, $3)
+    ORDER BY j.location <-> ${point} ASC, j.created_at DESC
   `;
 
   try {

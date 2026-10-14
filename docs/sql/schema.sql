@@ -30,12 +30,14 @@ CREATE TABLE users (
   service_radius_km NUMERIC(6,2) DEFAULT 10.00,
   verified BOOLEAN NOT NULL DEFAULT false,
   rating NUMERIC(3,2) DEFAULT 0.00,
+  location geography(Point, 4326)
+    GENERATED ALWAYS AS (ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography) STORED,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX idx_users_role ON users (role);
-CREATE INDEX idx_users_location ON users USING GIST (ST_SetSRID(ST_MakePoint(lng, lat), 4326)) WHERE lat IS NOT NULL AND lng IS NOT NULL;
+CREATE INDEX idx_users_location_gix ON users USING GIST (location);
 
 CREATE TABLE addresses (
   id SERIAL PRIMARY KEY,
@@ -49,13 +51,15 @@ CREATE TABLE addresses (
   lat DOUBLE PRECISION,
   lng DOUBLE PRECISION,
   is_default BOOLEAN NOT NULL DEFAULT false,
+  location geography(Point, 4326)
+    GENERATED ALWAYS AS (ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography) STORED,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX idx_addresses_customer ON addresses (customer_id);
 CREATE INDEX idx_addresses_default ON addresses (customer_id, is_default);
-CREATE INDEX idx_addresses_location ON addresses USING GIST (ST_SetSRID(ST_MakePoint(lng, lat), 4326)) WHERE lat IS NOT NULL AND lng IS NOT NULL;
+CREATE INDEX idx_addresses_location_gix ON addresses USING GIST (location);
 
 CREATE TABLE jobs (
   id SERIAL PRIMARY KEY,
@@ -75,6 +79,8 @@ CREATE TABLE jobs (
   photos JSONB NOT NULL DEFAULT '[]'::jsonb,
   scheduled_at TIMESTAMPTZ,
   completed_at TIMESTAMPTZ,
+  location geography(Point, 4326)
+    GENERATED ALWAYS AS (ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography) STORED,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -84,7 +90,7 @@ CREATE INDEX idx_jobs_provider ON jobs (provider_id);
 CREATE INDEX idx_jobs_status ON jobs (status);
 CREATE INDEX idx_jobs_category ON jobs (category_id);
 CREATE INDEX idx_jobs_created ON jobs (created_at DESC);
-CREATE INDEX idx_jobs_location ON jobs USING GIST (ST_SetSRID(ST_MakePoint(lng, lat), 4326)) WHERE lat IS NOT NULL AND lng IS NOT NULL;
+CREATE INDEX idx_jobs_location_gix ON jobs USING GIST (location);
 
 -- Bridge table: which providers offer which service categories.
 -- Powers the real hero search (see GET /api/search in controllers/searchController.js).
