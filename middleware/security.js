@@ -12,10 +12,13 @@ import rateLimit from "express-rate-limit";
 
 const isProd = process.env.NODE_ENV === "production";
 
+/** Name of the CSRF cookie (also cleared on logout). */
+export const csrfCookieName = isProd ? "__Host-lp.x-csrf-token" : "lp.x-csrf-token";
+
 export const { doubleCsrfProtection, invalidCsrfTokenError } = doubleCsrf({
   getSecret: () => process.env.SESSION_SECRET || "",
   getSessionIdentifier: (req) => (req.session && req.session.id) || "",
-  cookieName: isProd ? "__Host-lp.x-csrf-token" : "lp.x-csrf-token",
+  cookieName: csrfCookieName,
   cookieOptions: {
     sameSite: "lax",
     path: "/",

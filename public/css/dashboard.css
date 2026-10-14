@@ -289,6 +289,19 @@ h1, h2, h3, h4 { color: var(--ink); letter-spacing: -0.02em; font-weight: 800; }
 .dropdown-menu.show { display: block; }
 .dropdown-item { border-radius: 9px; padding: 8px 12px; font-weight: 500; }
 .dropdown-item:active { background: var(--primary); color: #fff; }
+/* Logout is a CSRF-protected POST form — style its button like a menu item. */
+.dropdown-item-form { margin: 0; }
+.dropdown-item-form > button.dropdown-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  color: var(--ink-2);
+}
+.dropdown-item-form > button.dropdown-item:hover { background: var(--bg-tint); color: var(--primary); }
 .dropdown-divider { border-color: var(--line); }
 
 /* ==========================================================================

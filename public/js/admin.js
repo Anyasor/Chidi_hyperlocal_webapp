@@ -155,13 +155,7 @@
     });
   }
 
-  var logoutBtn = $('[data-logout]');
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', function () {
-      closeProfile();
-      toast('Signed out of Super Admin console (demo session).', 'success');
-    });
-  }
+  // Logout is now a CSRF-protected POST form (see views/admin.ejs) — no JS needed.
 
   document.addEventListener('keydown', function (e) {
     // "/" focuses global search

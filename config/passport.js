@@ -13,6 +13,12 @@ import pool from './db.js';
 
 const { Strategy: LocalStrategy } = passportLocal;
 
+// A real bcrypt hash (of a random throwaway string) used to run a compare even
+// when the account does not exist, so login timing does not reveal whether an
+// email/phone is registered.
+const DUMMY_PASSWORD_HASH =
+  '$2b$10$92ZCbITQ0lkL97VwUrUjle8BngDAVs1u3OWK0DWmc1q6.dSx8izTK';
+
 passport.use(
   new LocalStrategy(
     { usernameField: 'identity', passwordField: 'password' },
@@ -33,6 +39,8 @@ passport.use(
 
         const user = result.rows[0];
         if (!user || !user.password_hash) {
+          // Equalise timing with the "user found" branch (avoids user enumeration).
+          await bcrypt.compare(String(password), DUMMY_PASSWORD_HASH);
           return done(null, false, { message: 'Invalid email/phone or password.' });
         }
 

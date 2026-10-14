@@ -7,9 +7,15 @@
  */
 import bcrypt from 'bcrypt';
 import pool from '../config/db.js';
+import { csrfCookieName } from '../middleware/security.js';
 
 const SALT_ROUNDS = 10;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Whitelist the requested role — anything other than "provider" is a customer. */
+export function normalizeRole(role) {
+  return role === 'provider' ? 'provider' : 'customer';
+}
 
 /** Split a full name into first/last parts. */
 function splitName(name = '') {
@@ -37,7 +43,7 @@ export async function signup(req, res) {
     return res.status(400).json({ error: 'Password must be at least 8 characters.' });
   }
 
-  const userRole = role === 'provider' ? 'provider' : 'customer';
+  const userRole = normalizeRole(role);
   const { firstName, lastName } = splitName(name);
   const normalizedEmail = String(email).trim().toLowerCase();
 
@@ -69,7 +75,12 @@ export async function signup(req, res) {
     });
   } catch (error) {
     if (error.code === '23505') {
-      return res.status(409).json({ error: 'An account with that email already exists.' });
+      // Deliberately generic: do not confirm whether the email/phone is taken
+      // (avoids account enumeration).
+      return res.status(400).json({
+        error:
+          "We couldn't create your account with those details. If you already have an account, please sign in instead.",
+      });
     }
     console.error('[auth] signup error:', error);
     return res.status(500).json({ error: 'Could not create your account. Please try again.' });
@@ -78,32 +89,20 @@ export async function signup(req, res) {
 
 /**
  * POST /logout
- * Destroys the session and clears the session cookie.
+ * Destroys the session and clears the session + CSRF cookies. Returns JSON for
+ * fetch clients and redirects home for browser form submissions.
  */
-export function logout(req, res) {
+export function logout(req, res, next) {
   req.logout((err) => {
-    if (err) {
-      console.error('[auth] logout error:', err);
-      return res.status(500).json({ error: 'Could not log you out.' });
-    }
-    req.session.destroy(() => {
+    if (err) return next(err);
+    req.session.destroy((destroyErr) => {
+      if (destroyErr) return next(destroyErr);
       res.clearCookie('connect.sid');
+      res.clearCookie(csrfCookieName);
+      // Clear the browser HTTP cache + Cache Storage (service worker) on logout.
+      res.set('Clear-Site-Data', '"cache"');
+      if (req.accepts('html')) return res.redirect('/');
       return res.json({ message: 'Logged out.' });
-    });
-  });
-}
-
-/**
- * GET /logout
- * Browser-friendly logout for the dashboards: destroys the session, clears
- * the cookie and redirects back to the home page (instead of returning JSON).
- */
-export function logoutRedirect(req, res) {
-  req.logout((err) => {
-    if (err) console.error('[auth] logout error:', err);
-    req.session.destroy(() => {
-      res.clearCookie('connect.sid');
-      return res.redirect('/');
     });
   });
 }

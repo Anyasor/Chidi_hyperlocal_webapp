@@ -349,6 +349,16 @@ body.is-locked { overflow: hidden; }
 }
 .dropdown-item:hover { background: var(--bg-tint); color: var(--primary); }
 .dropdown-item:active { background: var(--primary); color: #fff; }
+/* Logout is a CSRF-protected POST form — style its button like a menu item. */
+.dropdown-item-form { margin: 0; }
+.dropdown-item-form > button.dropdown-item {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
 .dropdown-divider { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
 .dropdown-header {
   max-width: 210px;

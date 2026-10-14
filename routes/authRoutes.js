@@ -4,7 +4,7 @@
  */
 import express from 'express';
 import passport from 'passport';
-import { signup, logout, logoutRedirect, currentUser } from '../controllers/authController.js';
+import { signup, logout, currentUser } from '../controllers/authController.js';
 import { authLimiter } from '../middleware/security.js';
 
 const router = express.Router();
@@ -18,19 +18,24 @@ router.post('/login', authLimiter, (req, res, next) => {
     if (!user) {
       return res.status(401).json({ error: (info && info.message) || 'Invalid credentials.' });
     }
-    return req.login(user, (loginErr) => {
-      if (loginErr) return next(loginErr);
-      return res.json({
-        message: 'Signed in.',
-        user,
-        redirect: user.role === 'provider' ? '/provider/dashboard' : '/customer/dashboard',
+    // Regenerate the session id before establishing the login to prevent
+    // session fixation (a pre-login session id can never become authenticated).
+    req.session.regenerate((regenErr) => {
+      if (regenErr) return next(regenErr);
+      return req.login(user, (loginErr) => {
+        if (loginErr) return next(loginErr);
+        return res.json({
+          message: 'Signed in.',
+          user,
+          redirect: user.role === 'provider' ? '/provider/dashboard' : '/customer/dashboard',
+        });
       });
     });
   })(req, res, next);
 });
 
+// Logout is POST-only (CSRF-protected) — no GET side effects.
 router.post('/logout', logout);
-router.get('/logout', logoutRedirect);
 router.get('/me', currentUser);
 
 export default router;

@@ -114,6 +114,17 @@ const io = new Server(server, {
   },
 });
 
+/* ------------------------------------------------------------------ secret
+   Fail fast rather than silently signing sessions/CSRF tokens with a weak,
+   implicit default. There is intentionally no fallback. */
+if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+  console.error(
+    "[config] SESSION_SECRET is missing or shorter than 32 characters. " +
+      "Set a long random value in your environment (see .env.example)."
+  );
+  process.exit(1);
+}
+
 /* ------------------------------------------------------------------ view engine */
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
