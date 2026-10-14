@@ -1,0 +1,47 @@
+/* ==========================================================================
+   LocalPros · error.css
+   Extracted from the inline <style> in views/error.ejs so the app can run a
+   strict Content-Security-Policy without style-src 'unsafe-inline'.
+   ========================================================================== */
+body {
+  font-family: var(--font);
+  background: var(--bg-soft);
+  color: var(--ink-2);
+  margin: 0;
+  padding: 2rem;
+}
+.card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 2rem;
+  max-width: 600px;
+  margin: 4rem auto;
+  box-shadow: var(--shadow-sm);
+}
+h1 {
+  margin: 0 0 1rem;
+  color: var(--danger);
+  font-size: 1.5rem;
+}
+p {
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+}
+a,
+.link-btn {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+a:hover,
+.link-btn:hover {
+  text-decoration: underline;
+}
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}

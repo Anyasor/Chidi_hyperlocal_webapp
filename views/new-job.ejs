@@ -61,7 +61,7 @@
       <!-- ===================== Form ===================== -->
       <form class="job-card" id="job-form" data-has-saved-address="<%= hasSavedAddress %>" novalidate>
         <% if (typeof formError !== "undefined" && formError) { %>
-        <p class="field-error form-error" role="alert" style="margin:0 0 16px"><%= formError %></p>
+        <p class="field-error form-error u-mb-16" role="alert"><%= formError %></p>
         <% } %>
         <!-- ---------- STEP 1 · Service Details ---------- -->
         <section class="step-panel is-active" data-step="1" aria-labelledby="step1-title">
@@ -160,7 +160,7 @@
             <p class="field-hint" id="address-help">Your exact address is only shared with the pro you accept.</p>
             <div class="btn-row">
               <button class="btn btn-soft btn-sm" type="button" data-gps>
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px;vertical-align:-2px"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="u-mr-6 u-icon-ib"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
                 Use current location
               </button>
             </div>

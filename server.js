@@ -11,6 +11,7 @@ import path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
 import http from "http";
 import express from "express";
+import helmet from "helmet";
 import session from "express-session";
 import { Server } from "socket.io";
 import passport from "./config/passport.js";
@@ -38,6 +39,34 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const server = http.createServer(app);
+
+/* ------------------------------------------------------------------ security headers
+   Strict CSP: all scripts/styles/fonts are served from 'self' (Bootstrap and
+   Inter are vendored under /public/vendor). No 'unsafe-inline' anywhere. */
+const cspDirectives = {
+  defaultSrc: ["'self'"],
+  baseUri: ["'self'"],
+  scriptSrc: ["'self'"],
+  scriptSrcAttr: ["'none'"],
+  styleSrc: ["'self'"],
+  imgSrc: ["'self'", "data:"],
+  fontSrc: ["'self'"],
+  connectSrc: ["'self'"],
+  objectSrc: ["'none'"],
+  frameAncestors: ["'none'"],
+  formAction: ["'self'"],
+};
+// Only force HTTPS upgrades in production (would break http://localhost in dev).
+if (process.env.NODE_ENV === "production") {
+  cspDirectives.upgradeInsecureRequests = [];
+}
+
+app.use(
+  helmet({
+    contentSecurityPolicy: { useDefaults: false, directives: cspDirectives },
+    crossOriginEmbedderPolicy: false,
+  })
+);
 
 /* ------------------------------------------------------------------ session
    The session middleware is shared between Express and Socket.IO, so a socket

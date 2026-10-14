@@ -54,3 +54,25 @@
 
   --ease: cubic-bezier(.22, .61, .36, 1);
 }
+
+/* ==========================================================================
+   Utility classes — replace the former inline style="" attributes so the CSP
+   can omit style-src 'unsafe-inline'.
+   ========================================================================== */
+.u-mr-5 { margin-right: 5px; }
+.u-mr-6 { margin-right: 6px; }
+.u-mt-2 { margin-top: 2px; }
+.u-mt-8 { margin-top: 8px; }
+.u-mt-18 { margin-top: 18px; }
+.u-mt-26 { margin-top: 26px; }
+.u-m-0 { margin: 0; }
+.u-mb-16 { margin: 0 0 16px; }
+.u-ml-auto { margin-left: auto; }
+.u-icon-ib { vertical-align: -2px; }
+.u-flex-wrap { display: flex; flex-wrap: wrap; gap: 10px; }
+.u-w-22 { width: 22%; }
+.u-w-48 { width: 48%; }
+.u-w-61 { width: 61%; }
+.u-w-74 { width: 74%; }
+.u-w-80 { width: 80%; }
+.u-w-92 { width: 92%; }

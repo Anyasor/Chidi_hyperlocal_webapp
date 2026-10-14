@@ -30,8 +30,8 @@
 
 <!-- Socket.IO client (served by the Socket.IO server) -->
 <script src="/socket.io/socket.io.js"></script>
-<!-- Bootstrap 5 JS bundle -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+<!-- Bootstrap 5 JS bundle (self-hosted) -->
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js" defer></script>
 <% pageScripts.forEach(function (src) { %>
 <script src="<%= src.charAt(0) === "/" ? src : "/js/" + src %>" defer></script>
 <% }); %>
