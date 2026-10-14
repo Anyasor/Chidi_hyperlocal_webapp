@@ -1,0 +1,423 @@
+<%- include('partials/head') %>
+<%
+  /* Static, trusted SVG path markup keyed by category icon name. */
+  const SERVICE_ICONS = {
+    plumbing: '<path d="M14.5 4.5 19 9M10.5 8.5 15 4M6 20a4 4 0 0 1 0-8h6a4 4 0 0 0 0-8"/>',
+    electrical: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>',
+    cleaning: '<path d="M7 21h10M9 21V9.5a3 3 0 0 1 6 0V21M8 6l4-4 4 4"/>',
+    appliance: '<rect x="4" y="3" width="16" height="18" rx="2.4"/><circle cx="12" cy="13" r="4"/><path d="M8 7h.01M11 7h.01"/>',
+    carpentry: '<path d="m14.5 5.5 4 4M3 21l6.5-2.5L20 8a2.1 2.1 0 0 0-3-3L6.5 15.5 3 21Z"/>'
+  };
+  const PILL_CLASS = {
+    Confirmed: 'pill--confirmed',
+    Pending: 'pill--pending',
+    Completed: 'pill--completed',
+    Canceled: 'pill--canceled'
+  };
+  const AVATAR_VARIANTS = {
+    blue: 'avatar--blue',
+    indigo: 'avatar--indigo',
+    green: 'avatar--green',
+    amber: 'avatar--amber'
+  };
+%>
+<body class="dash-body" data-page="customer">
+
+  <%- include('partials/navbar') %>
+
+  <!-- ===================== Layout ===================== -->
+  <div class="dash-layout">
+    <div class="sidebar-backdrop" data-sidebar-backdrop></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+      <div class="sidebar__head">
+        <span class="brand__name">Local<span class="brand__name-accent">Pros</span></span>
+        <button class="sidebar__close" type="button" data-sidebar-close aria-label="Close menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+
+      <p class="sidebar__caption">Menu</p>
+
+      <nav>
+        <a class="sidebar-link is-active" href="#overview" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>
+          </svg>
+          Overview
+        </a>
+        <a class="sidebar-link" href="#bookings" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2.4"/><path d="M3 10h18M8 3v4M16 3v4"/>
+          </svg>
+          My Bookings
+          <span class="sidebar-link__badge" id="nav-bookings-count"><%= jobs.length %></span>
+        </a>
+        <a class="sidebar-link" href="#messages" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.8-.9L3 20.5l1.6-4.8A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"/>
+          </svg>
+          Messages
+          <span class="sidebar-link__badge" id="nav-messages-count">1</span>
+        </a>
+        <a class="sidebar-link" href="#favorites" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.8 5.7a5 5 0 0 0-7.1 0L12 7.4l-1.7-1.7a5 5 0 0 0-7.1 7.1l8.8 8.8 8.8-8.8a5 5 0 0 0 0-7.1Z"/>
+          </svg>
+          Favorite Specialists
+        </a>
+        <a class="sidebar-link" href="#payments" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="5.5" width="19" height="13" rx="2.4"/><path d="M2.5 10h19"/>
+          </svg>
+          Payment Methods
+        </a>
+        <a class="sidebar-link" href="#account" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>
+          </svg>
+          Account Settings
+        </a>
+      </nav>
+
+      <div class="sidebar__foot">
+        <strong>Need help?</strong>
+        Support replies in under 5 minutes.
+      </div>
+    </aside>
+
+    <main class="dash-main" id="main">
+      <!-- ===================== Overview ===================== -->
+      <section class="dash-section" id="overview" aria-labelledby="overview-title">
+        <div class="page-head">
+          <div>
+            <h1 id="overview-title">Overview</h1>
+            <p>Good afternoon, <%= user.fullName.split(' ')[0] %> — track your jobs and bookings below.</p>
+          </div>
+          <div class="page-head__actions">
+            <button class="btn btn-ghost" type="button" data-open-modal="location-modal">Change location</button>
+            <a class="btn btn-primary" href="/jobs/new">Book a Service</a>
+          </div>
+        </div>
+
+        <!-- Active job banner — driven by the customer's most advanced
+             active booking (see config/mockData.js toActiveJob / selectActiveJob).
+             Hidden entirely when there is no active job. -->
+        <% if (typeof activeJob !== "undefined" && activeJob) { %>
+        <div class="active-job" data-active-job>
+          <div>
+            <div class="active-job__top">
+              <span class="status-live"><span class="status-live__dot" aria-hidden="true"></span><%= activeJob.live ? "Live" : "Pending" %></span>
+              <span class="eta-chip"><%= activeJob.eta %></span>
+            </div>
+            <h2 class="active-job__title"><%= activeJob.title %></h2>
+            <p class="active-job__meta">Booking #<%= activeJob.id %> · <%= activeJob.schedule %><% if (activeJob.area) { %> · <%= activeJob.area %><% } %></p>
+
+            <div class="pro-line">
+              <span class="avatar avatar--blue" aria-hidden="true"><%= activeJob.providerInitials %></span>
+              <div>
+                <div class="pro-line__name"><%= activeJob.providerName %></div>
+                <div class="pro-line__role"><%= activeJob.hasProvider ? activeJob.category + " specialist" : "Matching nearby specialists" %></div>
+              </div>
+              <div class="pro-line__actions">
+                <button class="btn btn-soft btn-sm" type="button" data-call>
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:5px;vertical-align:-2px">
+                    <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>
+                  </svg>Call
+                </button>
+                <button class="btn btn-primary btn-sm" type="button" data-chat>
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:5px;vertical-align:-2px">
+                    <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.8-.9L3 20.5l1.6-4.8A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"/>
+                  </svg>Chat
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tracker" role="list" aria-label="Job progress">
+            <% ["Request Accepted", "Pro Assigned", "En Route", "Job Complete"].forEach(function (trackerLabel, i) { %>
+            <div class="tracker__step<%= i < activeJob.stepIndex ? " is-done" : (i === activeJob.stepIndex ? " is-current" : "") %>" role="listitem">
+              <span class="tracker__dot" aria-hidden="true"></span><%= trackerLabel %>
+            </div>
+            <% }); %>
+          </div>
+        </div>
+        <% } %>
+      </section>
+
+      <!-- ===================== My Bookings ===================== -->
+      <section class="dash-section" id="bookings" aria-labelledby="bookings-title">
+        <div class="section-head">
+          <div>
+            <h2 id="bookings-title">My Bookings</h2>
+            <p>Track, reschedule or review your service requests.</p>
+          </div>
+          <div class="filter-tabs" role="group" aria-label="Filter bookings">
+            <button class="filter-tab is-active" type="button" data-filter="all" aria-pressed="true">All</button>
+            <button class="filter-tab" type="button" data-filter="active" aria-pressed="false">Active</button>
+            <button class="filter-tab" type="button" data-filter="completed" aria-pressed="false">Completed</button>
+            <button class="filter-tab" type="button" data-filter="canceled" aria-pressed="false">Canceled</button>
+          </div>
+        </div>
+
+        <% if (jobs.length) { %>
+        <div class="lp-card" id="bookings-card">
+          <div class="table-wrap">
+            <table class="lp-table">
+              <thead>
+                <tr>
+                  <th scope="col">Service</th>
+                  <th scope="col">Specialist</th>
+                  <th scope="col">Schedule</th>
+                  <th scope="col">Budget</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% jobs.forEach(function (job) { %>
+                <tr data-status="<%= job.filter %>">
+                  <td>
+                    <div class="cell-service">
+                      <span class="cell-service__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <%- SERVICE_ICONS[job.icon] || SERVICE_ICONS.plumbing %>
+                        </svg>
+                      </span>
+                      <span class="cell-service__name"><%= job.service %></span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="cell-provider">
+                      <span class="avatar avatar--sm <%= AVATAR_VARIANTS[job.provider.variant] || 'avatar--indigo' %>" aria-hidden="true"><%= job.provider.initials %></span>
+                      <span><%= job.provider.name %></span>
+                    </div>
+                  </td>
+                  <td class="mono"><%= job.schedule %></td>
+                  <td class="mono">₦<%= Number(job.budget).toLocaleString() %></td>
+                  <td><span class="pill <%= PILL_CLASS[job.status] || 'pill--pending' %>"><%= job.status %></span></td>
+                  <td class="text-end"><button class="btn btn-ghost btn-sm" type="button" data-demo>Details</button></td>
+                </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-foot">
+            <span id="bookings-count">Showing <%= jobs.length %> of <%= jobs.length %> bookings</span>
+            <button class="btn btn-ghost btn-sm" type="button" data-demo>View full history</button>
+          </div>
+        </div>
+        <% } %>
+
+        <div class="lp-card" id="bookings-empty"<%= jobs.length ? " hidden" : "" %>>
+          <div class="empty-state">
+            <span class="empty-state__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="16" rx="2.4"/><path d="M3 10h18M8 3v4M16 3v4"/>
+              </svg>
+            </span>
+            <p class="empty-state__title">No bookings yet</p>
+            <p class="empty-state__text">Nothing here yet — book a service to get started.</p>
+            <a class="btn btn-primary" href="/jobs/new">Book a Service</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== Messages ===================== -->
+      <section class="dash-section" id="messages" aria-labelledby="messages-title">
+        <div class="section-head">
+          <div>
+            <h2 id="messages-title">Messages</h2>
+            <p>Chat with your specialists — replies arrive in real time.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" type="button" data-demo>New message</button>
+        </div>
+
+        <div class="lp-card">
+          <div class="msg-item">
+            <span class="avatar avatar--blue" aria-hidden="true">YM</span>
+            <div class="msg-item__body">
+              <div class="msg-item__name">Yusuf Musa <span class="msg-item__unread" aria-hidden="true"></span></div>
+              <div class="msg-item__text">I’m 10 minutes away — please unlock the gate.</div>
+            </div>
+            <span class="msg-item__time">12:40 PM</span>
+            <button class="btn btn-soft btn-sm" type="button" data-chat>Reply</button>
+          </div>
+          <div class="msg-item">
+            <span class="avatar avatar--indigo" aria-hidden="true">CE</span>
+            <div class="msg-item__body">
+              <div class="msg-item__name">Chika Eze</div>
+              <div class="msg-item__text">Your fan installation quote is ready for review.</div>
+            </div>
+            <span class="msg-item__time">Yesterday</span>
+            <button class="btn btn-soft btn-sm" type="button" data-chat>Reply</button>
+          </div>
+          <div class="msg-item">
+            <span class="avatar avatar--green" aria-hidden="true">BA</span>
+            <div class="msg-item__body">
+              <div class="msg-item__name">Bisi Ade</div>
+              <div class="msg-item__text">Thanks for the lovely review — see you next month!</div>
+            </div>
+            <span class="msg-item__time">Mon</span>
+            <button class="btn btn-soft btn-sm" type="button" data-chat>Reply</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== Favorites ===================== -->
+      <section class="dash-section" id="favorites" aria-labelledby="favorites-title">
+        <div class="section-head">
+          <div>
+            <h2 id="favorites-title">Favorite Specialists</h2>
+            <p>Pros you’ve booked before and rated highly.</p>
+          </div>
+        </div>
+
+        <div class="fav-grid">
+          <article class="prov-card">
+            <div class="prov-card__top">
+              <span class="avatar avatar--lg avatar--blue" aria-hidden="true">YM</span>
+              <div>
+                <div class="prov-card__name">Yusuf Musa</div>
+                <div class="prov-card__role">Master Plumber</div>
+              </div>
+            </div>
+            <div class="prov-card__meta">
+              <span class="star">★ <b>4.9</b></span>
+              <span><b>320</b> jobs</span>
+              <span><b>1.2 km</b> away</span>
+            </div>
+            <button class="btn btn-primary btn-sm" type="button" data-book="Plumbing">Book Again</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-chat style="margin-top:8px">Message</button>
+          </article>
+
+          <article class="prov-card">
+            <div class="prov-card__top">
+              <span class="avatar avatar--lg avatar--indigo" aria-hidden="true">CE</span>
+              <div>
+                <div class="prov-card__name">Chika Eze</div>
+                <div class="prov-card__role">Certified Electrician</div>
+              </div>
+            </div>
+            <div class="prov-card__meta">
+              <span class="star">★ <b>4.8</b></span>
+              <span><b>214</b> jobs</span>
+              <span><b>2.4 km</b> away</span>
+            </div>
+            <button class="btn btn-primary btn-sm" type="button" data-book="Electrical">Book Again</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-chat style="margin-top:8px">Message</button>
+          </article>
+        </div>
+      </section>
+
+      <!-- ===================== Payment methods ===================== -->
+      <section class="dash-section" id="payments" aria-labelledby="payments-title">
+        <div class="section-head">
+          <div>
+            <h2 id="payments-title">Payment Methods</h2>
+            <p>Cards on file — payments release after each completed job.</p>
+          </div>
+        </div>
+
+        <div class="lp-card">
+          <div class="pay-row">
+            <span class="pay-row__brand" aria-hidden="true">VERVE</span>
+            <div>
+              <div class="pay-row__num">•••• •••• •••• 4821</div>
+              <div class="pay-row__meta">Expires 08/28 · Default card</div>
+            </div>
+            <span class="chip chip--green" style="margin-left:auto">Default</span>
+            <button class="btn btn-ghost btn-sm" type="button" data-demo>Edit</button>
+          </div>
+          <div class="pay-row">
+            <span class="pay-row__brand" aria-hidden="true">MC</span>
+            <div>
+              <div class="pay-row__num">•••• •••• •••• 9034</div>
+              <div class="pay-row__meta">Expires 02/27</div>
+            </div>
+            <span class="chip" style="margin-left:auto">Backup</span>
+            <button class="btn btn-ghost btn-sm" type="button" data-demo>Edit</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== Account settings ===================== -->
+      <section class="dash-section" id="account" aria-labelledby="account-title">
+        <div class="section-head">
+          <div>
+            <h2 id="account-title">Account Settings</h2>
+            <p>Your personal details and contact information.</p>
+          </div>
+        </div>
+
+        <form class="lp-card lp-card__body" data-settings-form>
+          <div class="settings-grid">
+            <div>
+              <label class="field-label" for="set-name">Full name</label>
+              <input class="lp-input" id="set-name" name="name" type="text" value="<%= user.fullName %>" autocomplete="name">
+            </div>
+            <div>
+              <label class="field-label" for="set-email">Email address</label>
+              <input class="lp-input" id="set-email" name="email" type="email" value="<%= user.email %>" autocomplete="email">
+            </div>
+            <div>
+              <label class="field-label" for="set-phone">Phone number</label>
+              <input class="lp-input" id="set-phone" name="phone" type="tel" value="+234 801 234 5678" autocomplete="tel">
+            </div>
+            <div>
+              <label class="field-label" for="set-area">Service area</label>
+              <input class="lp-input" id="set-area" name="area" type="text" value="<%= user.locationName %>" readonly>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px">
+            <button class="btn btn-primary" type="submit">Save changes</button>
+            <button class="btn btn-ghost" type="button" data-demo>Change password</button>
+            <button class="btn btn-decline" type="button" data-demo style="margin-left:auto">Deactivate account</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================== Location modal ===================== -->
+  <div class="modal fade" id="location-modal" tabindex="-1" role="dialog"
+       aria-modal="true" aria-labelledby="location-modal-title" hidden>
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow">Service location</div>
+            <h2 class="modal-title" id="location-modal-title">Choose your area</h2>
+          </div>
+          <button class="btn-close" type="button" data-close-modal aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <ul class="location-list" id="location-list">
+            <li class="location-list__group">Abuja</li>
+            <li><button class="location-option" type="button" data-area="Wuse Zone 2" data-city="Abuja">Wuse Zone 2<span>FCT</span></button></li>
+            <li><button class="location-option" type="button" data-area="Maitama" data-city="Abuja">Maitama<span>FCT</span></button></li>
+            <li><button class="location-option" type="button" data-area="Asokoro" data-city="Abuja">Asokoro<span>FCT</span></button></li>
+            <li><button class="location-option" type="button" data-area="Garki" data-city="Abuja">Garki<span>FCT</span></button></li>
+            <li><button class="location-option" type="button" data-area="Jabi" data-city="Abuja">Jabi<span>FCT</span></button></li>
+            <li class="location-list__group">Lagos</li>
+            <li><button class="location-option" type="button" data-area="Lekki Phase 1" data-city="Lagos">Lekki Phase 1<span>Lagos</span></button></li>
+            <li><button class="location-option" type="button" data-area="Ikoyi" data-city="Lagos">Ikoyi<span>Lagos</span></button></li>
+          </ul>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="button" data-gps>Use my location</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop fade" id="lp-backdrop" hidden></div>
+
+  <%- include('partials/footer') %>
+</body>
+</html>

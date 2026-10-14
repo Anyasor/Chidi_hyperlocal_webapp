@@ -1,0 +1,299 @@
+<%
+  /* ------------------------------------------------------------------ *
+   * views/messages.ejs — in-app messaging
+   * Locals (optional): title, metaDescription
+   * ------------------------------------------------------------------ */
+  const docTitle = typeof title !== "undefined" ? title : "Messages — LocalPros";
+  const docDescription =
+    typeof metaDescription !== "undefined"
+      ? metaDescription
+      : "LocalPros in-app chat — message your customer or provider, share photos, arrival pins and live job updates for bookings.";
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="<%= docDescription %>">
+  <meta name="theme-color" content="#0f172a">
+  <title><%= docTitle %></title>
+
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/chat.css">
+</head>
+
+<!--
+  Route: /messages/:bookingId
+  Static-file friendly: the booking id is resolved by js/chat.js from
+  • the clean path   /messages/JOB-8021   (host rewrite → this file), else
+  • the query string /messages?booking=JOB-8021, else
+  • the default booking JOB-8021.
+-->
+<body class="chat-body">
+  <a class="skip-link" href="#feed">Skip to conversation</a>
+
+  <!-- ===================== Sticky job context header ===================== -->
+  <header class="job-header">
+    <div class="job-header__inner">
+      <!-- Back: collapses the thread into the list on mobile, returns to the dashboard on desktop -->
+      <button class="job-header__back" type="button" data-back aria-label="Back to conversations">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5M11 18l-6-6 6-6"/>
+        </svg>
+      </button>
+
+      <!-- Recipient identity: avatar + presence + profession badge -->
+      <div class="peer">
+        <span class="avatar avatar--blue peer__avatar" id="peer-avatar" aria-hidden="true">AB
+          <span class="peer__dot is-online" id="peer-dot"></span>
+        </span>
+        <span class="peer__meta">
+          <span class="peer__name" id="peer-name">Ahmed Bello</span>
+          <span class="peer__sub">
+            <span class="role-badge" id="peer-role">Master Plumber</span>
+            <span class="presence" id="peer-presence"><span class="presence__dot is-online"></span><span id="peer-presence-text">Online</span></span>
+          </span>
+        </span>
+      </div>
+
+      <!-- Booking snapshot card (wraps to its own row on small viewports) -->
+      <div class="snapshot" aria-label="Booking summary">
+        <div class="snapshot__main">
+          <span class="snapshot__title" id="snap-title">Leaking Sink Repair</span>
+          <span class="snapshot__id mono" id="snap-id">#JOB-8021</span>
+        </div>
+        <span class="pill pill--route" id="snap-status">EN_ROUTE</span>
+        <span class="snapshot__time" id="snap-time">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>
+          </svg>
+          Today, 2:30 PM
+        </span>
+      </div>
+
+      <!-- Quick actions: call · location/ETA · booking options -->
+      <div class="job-header__actions">
+        <a class="action-btn action-btn--call" id="call-btn" href="tel:+2348034451120" aria-label="Direct call to Ahmed Bello">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>
+          </svg>
+          <span class="action-btn__label">Call</span>
+        </a>
+
+        <button class="action-btn" type="button" data-open-modal="location-modal" aria-label="View job location and live ETA">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/>
+          </svg>
+          <span class="action-btn__label">Location</span>
+        </button>
+
+        <div class="dropdown" data-dropdown>
+          <button class="action-btn" type="button" data-dropdown-toggle
+                  aria-haspopup="true" aria-expanded="false" aria-controls="booking-menu"
+                  aria-label="Booking options">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.2"/>
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 8.9 19a1.7 1.7 0 0 0-1.9.4l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.4-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>
+            </svg>
+            <span class="action-btn__label">Options</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end" id="booking-menu" role="menu">
+            <li><h6 class="dropdown-header" id="menu-booking-id">Booking #JOB-8021</h6></li>
+            <li><button class="dropdown-item" type="button" role="menuitem" data-booking-action="cancel">Cancel Request</button></li>
+            <li><button class="dropdown-item" type="button" role="menuitem" data-booking-action="dispute">Report Dispute</button></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== Two-column messenger layout ===================== -->
+  <div class="chat-layout">
+    <!-- ---------- Sidebar: active conversations (drawer on mobile) ---------- -->
+    <aside class="convos" id="convos" aria-label="Active conversations">
+      <div class="convos__head">
+        <div>
+          <h1 class="convos__title">Messages</h1>
+          <p class="convos__sub">Recent booking chats</p>
+        </div>
+        <span class="convos__count" id="convos-count">3</span>
+      </div>
+
+      <ul class="convo-list" id="convo-list"><!-- rendered by chat.js --></ul>
+
+      <p class="convos__foot">Every chat stays attached to its booking — no more lost context.</p>
+    </aside>
+
+    <!-- ---------- Main conversation ---------- -->
+    <main class="thread" aria-label="Conversation">
+      <div class="thread__stage">
+        <!-- Scrollable message thread: date dividers, system cards, bubbles -->
+        <div class="thread__feed" id="feed" role="log" aria-live="polite" aria-relevant="additions text"></div>
+
+        <button class="jump-btn" id="jump-btn" type="button" hidden aria-label="Jump to latest messages">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M6 13l6 6 6-6"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- ---------- Sticky message input footer ---------- -->
+      <footer class="composer">
+        <!-- Image attachment preview drawer (filled by chat.js) -->
+        <div class="attach-drawer" id="attach-drawer" hidden>
+          <ul class="attach-drawer__list" id="attach-list"></ul>
+          <button class="attach-drawer__clear" type="button" id="attach-clear">Clear</button>
+        </div>
+
+        <!-- Hyperlocal quick replies -->
+        <div class="quick-replies" role="group" aria-label="Quick replies">
+          <button class="qr-chip" type="button" data-quick>I've arrived at the location</button>
+          <button class="qr-chip" type="button" data-quick>What is the gate code?</button>
+          <button class="qr-chip" type="button" data-quick>Please share a photo of the issue</button>
+          <button class="qr-chip" type="button" data-quick>On my way now</button>
+        </div>
+
+        <form class="composer__row" id="composer-form" autocomplete="off">
+          <input type="file" id="file-input" accept="image/*" multiple hidden>
+
+          <button class="composer__clip" type="button" id="clip-btn" aria-label="Attach photo or bill">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21.4 11.1 12.3 20a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.1 9.2a1.8 1.8 0 0 1-2.6-2.6l8.4-8.4"/>
+            </svg>
+          </button>
+
+          <label class="visually-hidden" for="composer-input">Write a message</label>
+          <textarea class="composer__input" id="composer-input" rows="1"
+                    placeholder="Write a message or share location details..."></textarea>
+
+          <button class="composer__send" type="submit" id="send-btn" aria-label="Send message" disabled>
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/>
+            </svg>
+          </button>
+        </form>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ===================== Job location / live ETA modal ===================== -->
+  <div class="modal fade" id="location-modal" tabindex="-1" role="dialog"
+       aria-modal="true" aria-labelledby="location-title" hidden>
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow">Live job location</div>
+            <h2 class="modal-title" id="location-title">Leaking Sink Repair</h2>
+          </div>
+          <button class="btn-close" type="button" data-close-modal aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Static map preview with route + arrival pin -->
+          <div class="map-frame">
+            <svg viewBox="0 0 640 300" width="100%" height="100%" role="img" aria-label="Map showing the provider route to the job address">
+              <rect width="640" height="300" fill="#e8eef7"/>
+              <!-- blocks -->
+              <g fill="#f8fafc" stroke="#e2e8f0" stroke-width="2">
+                <rect x="24" y="24" width="150" height="96" rx="8"/>
+                <rect x="204" y="24" width="190" height="96" rx="8"/>
+                <rect x="424" y="24" width="190" height="96" rx="8"/>
+                <rect x="24" y="180" width="150" height="96" rx="8"/>
+                <rect x="204" y="180" width="190" height="96" rx="8"/>
+                <rect x="424" y="180" width="190" height="96" rx="8"/>
+              </g>
+              <!-- park -->
+              <rect x="424" y="180" width="190" height="96" rx="8" fill="#dcf5e7"/>
+              <!-- roads -->
+              <g stroke="#ffffff" stroke-width="22" stroke-linecap="round">
+                <path d="M0 150H640"/><path d="M190 0V300"/><path d="M410 0V300"/>
+              </g>
+              <g stroke="#e2e8f0" stroke-width="2" stroke-dasharray="10 12">
+                <path d="M0 150H640"/>
+              </g>
+              <!-- route -->
+              <path d="M70 250 L190 250 L190 150 L410 150 L410 78 L520 78"
+                    fill="none" stroke="#2563eb" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- provider marker -->
+              <circle cx="70" cy="250" r="11" fill="#2563eb" stroke="#ffffff" stroke-width="4"/>
+              <!-- destination pin -->
+              <path d="M520 46c-12 0-21 9-21 21 0 15 21 35 21 35s21-20 21-35c0-12-9-21-21-21Z" fill="#dc2626"/>
+              <circle cx="520" cy="67" r="7.5" fill="#ffffff"/>
+            </svg>
+            <span class="map-frame__chip" id="map-eta-chip">ETA 12 mins</span>
+          </div>
+
+          <ul class="detail-list">
+            <li><span>Address</span><strong id="loc-address">12 Adetokunbo Ademola Cres., Wuse Zone 2</strong></li>
+            <li><span>Arrival</span><strong id="loc-arrival">Today by 2:30 PM</strong></li>
+            <li><span>Gate notes</span><strong id="loc-notes">Blue fence on the corner — code 4471</strong></li>
+          </ul>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-ghost" type="button" data-close-modal>Close</button>
+          <button class="btn btn-primary" type="button" id="copy-address">Copy address</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== Booking action modal (cancel / dispute) ===================== -->
+  <div class="modal fade" id="action-modal" tabindex="-1" role="dialog"
+       aria-modal="true" aria-labelledby="action-title" hidden>
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow" id="action-eyebrow">Booking options</div>
+            <h2 class="modal-title" id="action-title">Cancel this request?</h2>
+          </div>
+          <button class="btn-close" type="button" data-close-modal aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="action-text" id="action-text"></p>
+          <div id="action-field" hidden>
+            <label class="field-label" for="action-reason" id="action-reason-label">Reason</label>
+            <textarea class="action-textarea" id="action-reason" rows="3" placeholder="Tell us what happened…"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" type="button" data-close-modal id="action-dismiss">Keep booking</button>
+          <button class="btn btn-danger-solid" type="button" id="action-confirm">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== Image lightbox ===================== -->
+  <div class="modal fade lightbox" id="lightbox-modal" tabindex="-1" role="dialog"
+       aria-modal="true" aria-label="Image preview" hidden>
+    <div class="lightbox__inner">
+      <button class="lightbox__close" type="button" data-close-modal aria-label="Close image preview">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+      <figure class="lightbox__figure">
+        <img id="lightbox-img" src="" alt="Attachment preview">
+        <figcaption id="lightbox-caption"></figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div class="modal-backdrop fade" id="lp-backdrop" hidden></div>
+
+  <!-- Toast (shared LocalPros component) -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/js/core.js" defer></script>
+  <script src="/js/chat.js" defer></script>
+</body>
+</html>

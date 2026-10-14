@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Post a job on LocalPros in 3 quick steps — service details, location and schedule, then budget.">
+  <meta name="theme-color" content="#0f172a">
+  <title>Post a Job — LocalPros</title>
+
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="stylesheet" href="css/job.css">
+</head>
+
+<body class="job-body" data-page="job">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <!-- ===================== Shared site header (css/navbar.css + js/nav.js) ===================== -->
+  <header class="site-header" id="site-header">
+    <div class="container nav">
+      <a class="brand" href="index.html" aria-label="LocalPros home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
+            <circle cx="12" cy="10" r="2.6"/>
+          </svg>
+        </span>
+        <span class="brand__name">Local<span class="brand__name-accent">Pros</span></span>
+      </a>
+
+      <!-- Same location pill as index.html; here it returns to the home selector -->
+      <a class="location-pill" id="location-pill" href="index.html">
+        <svg class="location-pill__icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
+          <circle cx="12" cy="10" r="2.6"/>
+        </svg>
+        <span class="location-pill__label" id="location-label">Wuse Zone 2, Abuja</span>
+        <svg class="location-pill__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6"/>
+        </svg>
+        <span class="sr-only">Change location</span>
+      </a>
+
+      <!-- Links mirror index.html / the footer Company column -->
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a class="nav-links__item" href="index.html#categories">Services</a>
+        <a class="nav-links__item" href="index.html#how-it-works">How It Works</a>
+        <a class="nav-links__item" href="index.html#become-provider">Become a Provider</a>
+        <a class="nav-links__item" href="index.html#proof">Reviews</a>
+        <a class="nav-links__item" href="#">Help Center</a>
+        <div class="nav-links__cta">
+          <a class="btn btn--ghost" href="login.html">Log In</a>
+          <a class="btn btn--primary" href="signup.html">Book a Service</a>
+        </div>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn--ghost" href="login.html">Log In</a>
+        <a class="btn btn--primary" href="signup.html">Book a Service</a>
+      </div>
+
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+        <svg class="nav-toggle__open" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+        <svg class="nav-toggle__close" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+  <div class="nav-backdrop" id="nav-backdrop" hidden></div>
+
+  <main class="job-main" id="main">
+    <div class="job-container">
+      <!-- ===================== Intro ===================== -->
+      <div class="page-intro">
+        <span class="eyebrow">New job request</span>
+        <h1>Post a job in 3 quick steps</h1>
+        <p>Tell us what needs fixing and we’ll match you with verified pros nearby — it takes about a minute.</p>
+        <a class="btn btn-ghost btn-sm page-intro__exit" href="customer-dashboard.html">Cancel and return to dashboard</a>
+      </div>
+
+      <!-- ===================== Progress stepper ===================== -->
+      <ol class="stepper" id="stepper">
+        <li class="stepper__step is-current" data-step-indicator="1" aria-current="step">
+          <span class="stepper__dot" aria-hidden="true">
+            <svg class="stepper__check" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+            <span class="stepper__num">1</span>
+          </span>
+          <span class="stepper__label">Service Details</span>
+        </li>
+        <li class="stepper__step" data-step-indicator="2">
+          <span class="stepper__dot" aria-hidden="true">
+            <svg class="stepper__check" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+            <span class="stepper__num">2</span>
+          </span>
+          <span class="stepper__label">Location &amp; Time</span>
+        </li>
+        <li class="stepper__step" data-step-indicator="3">
+          <span class="stepper__dot" aria-hidden="true">
+            <svg class="stepper__check" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+            <span class="stepper__num">3</span>
+          </span>
+          <span class="stepper__label">Budget &amp; Confirm</span>
+        </li>
+      </ol>
+
+      <!-- ===================== Form ===================== -->
+      <form class="job-card" id="job-form" novalidate>
+        <!-- ---------- STEP 1 · Service Details ---------- -->
+        <section class="step-panel is-active" data-step="1" aria-labelledby="step1-title">
+          <div class="step-panel__head">
+            <h2 id="step1-title">Service Details</h2>
+            <p>What needs doing? Pick a category and describe the problem.</p>
+          </div>
+
+          <fieldset class="field-block" data-field="category">
+            <legend class="field-label">Service category <span class="req" aria-hidden="true">*</span></legend>
+            <div class="cat-grid">
+              <label class="cat-card">
+                <input type="radio" name="category" value="Plumbing" required>
+                <span class="cat-card__body">
+                  <span class="cat-card__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5 19 9M10.5 8.5 15 4M6 20a4 4 0 0 1 0-8h6a4 4 0 0 0 0-8"/></svg>
+                  </span>
+                  <span class="cat-card__name">Plumbing</span>
+                  <span class="cat-card__tick" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+                  </span>
+                </span>
+              </label>
+              <label class="cat-card">
+                <input type="radio" name="category" value="Electrical" required>
+                <span class="cat-card__body">
+                  <span class="cat-card__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+                  </span>
+                  <span class="cat-card__name">Electrical</span>
+                  <span class="cat-card__tick" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+                  </span>
+                </span>
+              </label>
+              <label class="cat-card">
+                <input type="radio" name="category" value="Appliance Repair" required>
+                <span class="cat-card__body">
+                  <span class="cat-card__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.4"/><circle cx="12" cy="13" r="4"/><path d="M8 7h.01M11 7h.01"/></svg>
+                  </span>
+                  <span class="cat-card__name">Appliance Repair</span>
+                  <span class="cat-card__tick" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+                  </span>
+                </span>
+              </label>
+              <label class="cat-card">
+                <input type="radio" name="category" value="Carpentry" required>
+                <span class="cat-card__body">
+                  <span class="cat-card__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 5.5 4 4M3 21l6.5-2.5L20 8a2.1 2.1 0 0 0-3-3L6.5 15.5 3 21Z"/></svg>
+                  </span>
+                  <span class="cat-card__name">Carpentry</span>
+                  <span class="cat-card__tick" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+                  </span>
+                </span>
+              </label>
+              <label class="cat-card">
+                <input type="radio" name="category" value="Painting" required>
+                <span class="cat-card__body">
+                  <span class="cat-card__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h11v5H5zM16 7.5h3.4a1.6 1.6 0 0 1 0 3.2H16M11 10v4.5a2 2 0 0 1-2 2H8.5V21"/></svg>
+                  </span>
+                  <span class="cat-card__name">Painting</span>
+                  <span class="cat-card__tick" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+                  </span>
+                </span>
+              </label>
+              <label class="cat-card">
+                <input type="radio" name="category" value="Cleaning" required>
+                <span class="cat-card__body">
+                  <span class="cat-card__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21h10M9 21V9.5a3 3 0 0 1 6 0V21M8 6l4-4 4 4"/></svg>
+                  </span>
+                  <span class="cat-card__name">Cleaning</span>
+                  <span class="cat-card__tick" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+                  </span>
+                </span>
+              </label>
+            </div>
+            <p class="field-error" data-error="category" hidden></p>
+          </fieldset>
+
+          <div class="field-block" data-field="title">
+            <label class="field-label" for="job-title">Problem title <span class="req" aria-hidden="true">*</span></label>
+            <input class="job-input" id="job-title" name="title" type="text" maxlength="80"
+                   placeholder="e.g. Leaking pipe under kitchen sink" autocomplete="off"
+                   aria-describedby="job-title-hint" required>
+            <p class="field-hint" id="job-title-hint">Keep it short — pros scan these first. <span id="title-count">0</span>/80</p>
+            <p class="field-error" data-error="title" hidden></p>
+          </div>
+
+          <div class="field-block" data-field="description">
+            <label class="field-label" for="job-desc">Describe the problem</label>
+            <textarea class="job-input job-textarea" id="job-desc" name="description" rows="4"
+                      placeholder="Describe what’s wrong, equipment models, or special access instructions..."
+                      aria-describedby="desc-hint"></textarea>
+            <div class="prompt-row" id="desc-hint">
+              <span class="prompt-row__label">Quick prompts:</span>
+              <button class="prompt-chip" type="button" data-prompt="It started this morning and is getting worse.">Getting worse</button>
+              <button class="prompt-chip" type="button" data-prompt="Model number: ">Add model no.</button>
+              <button class="prompt-chip" type="button" data-prompt="Special access: ">Access notes</button>
+              <button class="prompt-chip" type="button" data-prompt="Photos attached of the issue.">Mention photos</button>
+            </div>
+          </div>
+
+          <div class="field-block" data-field="photos">
+            <span class="field-label" id="upload-label">Photos of the issue <span class="field-label__opt">(optional — up to 4)</span></span>
+            <div class="upload" id="upload-zone">
+              <input class="visually-hidden" id="photo-input" type="file" accept="image/*" multiple
+                     data-photo-input aria-labelledby="upload-label" aria-describedby="upload-help">
+              <label class="upload__label" for="photo-input">
+                <span class="upload__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v13"/></svg>
+                </span>
+                <span class="upload__title">Drag photos here or click to browse</span>
+                <span class="upload__help" id="upload-help">JPG or PNG · up to 4 images · 5 MB each</span>
+              </label>
+            </div>
+            <div class="preview-grid" id="preview-grid"></div>
+            <p class="upload-count"><span id="photo-count">0</span> of 4 photos attached<span id="upload-note"></span></p>
+          </div>
+
+          <div class="step-actions">
+            <span></span>
+            <button class="btn btn-primary" type="button" data-next>Continue</button>
+          </div>
+        </section>
+
+        <!-- ---------- STEP 2 · Location & Time ---------- -->
+        <section class="step-panel" data-step="2" aria-labelledby="step2-title" hidden>
+          <div class="step-panel__head">
+            <h2 id="step2-title">Location &amp; Time</h2>
+            <p>Where should the pro work, and when should they arrive?</p>
+          </div>
+
+          <fieldset class="field-block" data-field="addressMode">
+            <legend class="field-label">Service address <span class="req" aria-hidden="true">*</span></legend>
+            <div class="choice-stack">
+              <label class="choice-card">
+                <input type="radio" name="address-mode" value="saved" checked>
+                <span class="choice-card__dot" aria-hidden="true"></span>
+                <span class="choice-card__body">
+                  <span class="choice-card__title">Use saved default address</span>
+                  <span class="choice-card__desc" id="saved-address">12 Kumasi Crescent, Wuse Zone 2, Abuja</span>
+                </span>
+              </label>
+              <label class="choice-card">
+                <input type="radio" name="address-mode" value="new">
+                <span class="choice-card__dot" aria-hidden="true"></span>
+                <span class="choice-card__body">
+                  <span class="choice-card__title">Enter new address / use current location</span>
+                  <span class="choice-card__desc">Type an address, drop a GPS pin or share your device location.</span>
+                </span>
+              </label>
+            </div>
+            <p class="field-error" data-error="addressMode" hidden></p>
+          </fieldset>
+
+          <div class="field-block" id="new-address-block" data-field="address" hidden>
+            <label class="field-label" for="job-address">New service address <span class="req" aria-hidden="true">*</span></label>
+            <textarea class="job-input job-textarea job-textarea--sm" id="job-address" name="address" rows="2"
+                      placeholder="House number, street, area, city — e.g. 14 Kumasi Crescent, Wuse Zone 2, Abuja"
+                      aria-describedby="address-help"></textarea>
+            <p class="field-hint" id="address-help">Your exact address is only shared with the pro you accept.</p>
+            <div class="btn-row">
+              <button class="btn btn-soft btn-sm" type="button" data-gps>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px;vertical-align:-2px"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
+                Use current location
+              </button>
+              <button class="btn btn-ghost btn-sm" type="button" data-map-toggle aria-expanded="false" aria-controls="map-panel">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px;vertical-align:-2px"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+                Pinpoint on map
+              </button>
+            </div>
+            <p class="field-error" data-error="address" hidden></p>
+
+            <!-- Stylised map panel (demo) -->
+            <div class="map-panel" id="map-panel" hidden>
+              <div class="map-panel__canvas" role="img" aria-label="Map preview with a pin near your area">
+                <span class="map-pin" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" stroke="#fff" stroke-width="1.4"><path d="M12 22s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="11" r="2.6" fill="#fff" stroke="none"/></svg>
+                </span>
+                <span class="map-panel__coords" id="map-coords">9.0765° N, 7.3986° E · ±40 m</span>
+              </div>
+              <div class="map-panel__foot">
+                <span>Drag the map to refine — the pin marks the job site.</span>
+                <button class="btn btn-primary btn-sm" type="button" data-map-confirm>Confirm this pin</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-block" data-field="notes">
+            <label class="field-label" for="job-notes">Special location notes <span class="field-label__opt">(optional)</span></label>
+            <input class="job-input" id="job-notes" name="notes" type="text"
+                   placeholder="Gate code #4021, 2nd floor, blue door" autocomplete="off">
+          </div>
+
+          <fieldset class="field-block" data-field="when">
+            <legend class="field-label">Preferred time <span class="req" aria-hidden="true">*</span></legend>
+            <div class="choice-stack">
+              <label class="choice-card">
+                <input type="radio" name="when" value="asap">
+                <span class="choice-card__dot" aria-hidden="true"></span>
+                <span class="choice-card__body">
+                  <span class="choice-card__title">ASAP / Emergency</span>
+                  <span class="choice-card__desc">Nearest available pro — usually within 60 minutes.</span>
+                </span>
+                <span class="choice-card__badge choice-card__badge--red">Urgent</span>
+              </label>
+              <label class="choice-card">
+                <input type="radio" name="when" value="today">
+                <span class="choice-card__dot" aria-hidden="true"></span>
+                <span class="choice-card__body">
+                  <span class="choice-card__title">Today</span>
+                  <span class="choice-card__desc">Pick a time slot for later today.</span>
+                </span>
+              </label>
+              <label class="choice-card">
+                <input type="radio" name="when" value="later">
+                <span class="choice-card__dot" aria-hidden="true"></span>
+                <span class="choice-card__body">
+                  <span class="choice-card__title">Schedule for later</span>
+                  <span class="choice-card__desc">Choose a date and time slot that suits you.</span>
+                </span>
+              </label>
+            </div>
+            <p class="field-error" data-error="when" hidden></p>
+          </fieldset>
+
+          <div class="field-block" id="schedule-block" data-field="schedule" hidden>
+            <div class="schedule-row" data-when-row="later" hidden>
+              <label class="field-label" for="job-date">Preferred date <span class="req" aria-hidden="true">*</span></label>
+              <input class="job-input" id="job-date" name="date" type="date" aria-describedby="date-error">
+              <p class="field-error" data-error="date" hidden></p>
+            </div>
+            <div class="schedule-row">
+              <label class="field-label" for="job-slot">Time slot <span class="req" aria-hidden="true">*</span></label>
+              <select class="job-input job-select" id="job-slot" name="slot" aria-describedby="slot-error">
+                <option value="">Select a time slot</option>
+                <option value="Morning: 8:00 AM – 12:00 PM">Morning: 8:00 AM – 12:00 PM</option>
+                <option value="Afternoon: 12:00 PM – 4:00 PM">Afternoon: 12:00 PM – 4:00 PM</option>
+                <option value="Evening: 4:00 PM – 8:00 PM">Evening: 4:00 PM – 8:00 PM</option>
+              </select>
+              <p class="field-error" data-error="slot" hidden></p>
+            </div>
+          </div>
+
+          <div class="step-actions">
+            <button class="btn btn-ghost" type="button" data-back>Back</button>
+            <button class="btn btn-primary" type="button" data-next>Continue</button>
+          </div>
+        </section>
+
+        <!-- ---------- STEP 3 · Budget & Confirm ---------- -->
+        <section class="step-panel" data-step="3" aria-labelledby="step3-title" hidden>
+          <div class="step-panel__head">
+            <h2 id="step3-title">Budget &amp; Confirm</h2>
+            <p>Choose how you’d like to pay, review everything, then post your job.</p>
+          </div>
+
+          <div class="budget-grid">
+            <div>
+              <fieldset class="field-block" data-field="pricing">
+                <legend class="field-label">Pricing model <span class="req" aria-hidden="true">*</span></legend>
+                <div class="choice-stack">
+                  <label class="choice-card">
+                    <input type="radio" name="pricing" value="quotes" checked>
+                    <span class="choice-card__dot" aria-hidden="true"></span>
+                    <span class="choice-card__body">
+                      <span class="choice-card__title">Request quotes / bids</span>
+                      <span class="choice-card__desc">Let nearby pros send estimates — compare and pick the best.</span>
+                    </span>
+                  </label>
+                  <label class="choice-card">
+                    <input type="radio" name="pricing" value="fixed">
+                    <span class="choice-card__dot" aria-hidden="true"></span>
+                    <span class="choice-card__body">
+                      <span class="choice-card__title">Set fixed budget</span>
+                      <span class="choice-card__desc">Name your price — pros within budget apply directly.</span>
+                    </span>
+                  </label>
+                </div>
+                <p class="field-error" data-error="pricing" hidden></p>
+              </fieldset>
+
+              <div class="field-block" id="budget-block" data-field="budget" hidden>
+                <label class="field-label" for="job-budget">Your fixed budget <span class="req" aria-hidden="true">*</span></label>
+                <div class="budget-input">
+                  <span class="budget-input__prefix" aria-hidden="true">₦</span>
+                  <input class="job-input" id="job-budget" name="budget" type="number" inputmode="numeric"
+                         min="500" step="500" placeholder="15,000" aria-describedby="budget-hint budget-error">
+                </div>
+                <p class="field-hint" id="budget-hint">Minimum ₦500. Pros can still propose a different price if you allow quotes too.</p>
+                <p class="field-error" data-error="budget" id="budget-error" hidden></p>
+              </div>
+
+              <!-- Review mirror -->
+              <div class="review-block">
+                <h3 class="review-block__title">Review your request</h3>
+                <dl class="review-list">
+                  <div class="review-row">
+                    <dt>Service</dt>
+                    <dd id="review-service">—</dd>
+                  </div>
+                  <div class="review-row">
+                    <dt>Problem</dt>
+                    <dd id="review-title">—</dd>
+                  </div>
+                  <div class="review-row">
+                    <dt>Details</dt>
+                    <dd id="review-desc">Not provided</dd>
+                  </div>
+                  <div class="review-row">
+                    <dt>Photos</dt>
+                    <dd id="review-photos">None attached</dd>
+                  </div>
+                  <div class="review-row">
+                    <dt>Address</dt>
+                    <dd id="review-address">—</dd>
+                  </div>
+                  <div class="review-row">
+                    <dt>Notes</dt>
+                    <dd id="review-notes">None</dd>
+                  </div>
+                  <div class="review-row">
+                    <dt>When</dt>
+                    <dd id="review-when">—</dd>
+                  </div>
+                  <div class="review-row">
+                    <dt>Pricing</dt>
+                    <dd id="review-pricing">Request quotes / bids</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            <!-- Cost breakdown -->
+            <aside class="breakdown" aria-labelledby="breakdown-title">
+              <h3 id="breakdown-title" class="breakdown__title">Cost breakdown</h3>
+              <div class="breakdown__row">
+                <span>Estimated service fee</span>
+                <strong id="sum-service">₦15,000</strong>
+              </div>
+              <div class="breakdown__row breakdown__row--sub" id="sum-service-note">
+                Typical rate for this category
+              </div>
+              <div class="breakdown__row">
+                <span>Platform Trust Fee <span class="breakdown__pct">(5%)</span></span>
+                <strong id="sum-fee">₦750</strong>
+              </div>
+              <div class="breakdown__row breakdown__row--total">
+                <span>Total estimate</span>
+                <strong id="sum-total">₦15,750</strong>
+              </div>
+              <div class="pay-pill">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2.4"/><path d="M2.5 10h19"/></svg>
+                Pay on Completion — Card or Cash
+              </div>
+              <p class="breakdown__note">You’re only charged after the job is completed and you approve the work. No charge for quotes mode until you accept a pro.</p>
+            </aside>
+          </div>
+
+          <div class="step-actions">
+            <button class="btn btn-ghost" type="button" data-back>Back</button>
+            <button class="btn btn-primary btn-post" type="submit" id="post-submit">
+              <span class="btn-post__label">Post Job Request</span>
+            </button>
+          </div>
+          <p class="legal-note">By posting, you agree to the LocalPros Terms of Service and Privacy Policy.</p>
+        </section>
+      </form>
+
+      <!-- ===================== Success panel ===================== -->
+      <section class="job-card success-panel" id="success-panel" hidden aria-labelledby="success-title">
+        <span class="success-panel__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+        </span>
+        <h2 id="success-title">Job posted!</h2>
+        <p class="success-panel__ref">Request <strong id="job-ref">LP-0000</strong> is now live</p>
+        <p class="success-panel__text" id="success-summary">Nearby pros have been notified and can start sending quotes.</p>
+        <div class="success-panel__actions">
+          <a class="btn btn-primary" href="customer-dashboard.html#bookings">View my bookings</a>
+          <button class="btn btn-ghost" type="button" data-post-another>Post another job</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/core.js" defer></script>
+  <script src="js/nav.js" defer></script>
+  <script src="js/job.js" defer></script>
+</body>
+</html>

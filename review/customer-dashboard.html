@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="LocalPros customer dashboard — track bookings, chat with specialists and manage your account.">
+  <meta name="theme-color" content="#0f172a">
+  <title>Dashboard — LocalPros</title>
+
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+
+<body class="dash-body" data-page="customer">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <!-- ===================== Header ===================== -->
+  <header class="dash-header">
+    <div class="dash-header__inner">
+      <button class="sidebar-toggle" type="button" data-sidebar-open
+              aria-controls="sidebar" aria-expanded="false" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+
+      <a class="brand-link" href="index.html" aria-label="LocalPros home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
+            <circle cx="12" cy="10" r="2.6"/>
+          </svg>
+        </span>
+        <span class="brand__name">Local<span class="brand__name-accent">Pros</span></span>
+      </a>
+
+      <button class="location-badge hide-xs" type="button" id="location-pill"
+              data-open-modal="location-modal" aria-haspopup="dialog">
+        <svg class="location-badge__icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
+          <circle cx="12" cy="10" r="2.6"/>
+        </svg>
+        <span class="location-badge__label" id="location-label">Wuse Zone 2, Abuja</span>
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6"/>
+        </svg>
+      </button>
+
+      <div class="dash-header__spacer"></div>
+
+      <button class="icon-btn" type="button" data-notifications aria-label="Notifications, 3 unread">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.7 21a2 2 0 0 1-3.4 0"/>
+        </svg>
+        <span class="badge-count" id="notif-badge">3</span>
+      </button>
+
+      <div class="dropdown" data-dropdown>
+        <button class="profile-trigger" type="button" data-dropdown-toggle
+                aria-haspopup="true" aria-expanded="false" aria-controls="profile-menu">
+          <span class="avatar avatar--sm avatar--indigo" aria-hidden="true">AO</span>
+          <span class="profile-trigger__meta">
+            <span class="profile-trigger__name">Ada Obi</span>
+            <span class="profile-trigger__role">Customer</span>
+          </span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+        <ul class="dropdown-menu" id="profile-menu" role="menu">
+          <li><h6 class="dropdown-header">Signed in as ada@example.com</h6></li>
+          <li><a class="dropdown-item" role="menuitem" href="#account">Account Settings</a></li>
+          <li><a class="dropdown-item" role="menuitem" href="#payments">Payment Methods</a></li>
+          <li><a class="dropdown-item" role="menuitem" href="#" data-demo>Help &amp; Support</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item" role="menuitem" href="login.html">Log Out</a></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== Layout ===================== -->
+  <div class="dash-layout">
+    <div class="sidebar-backdrop" data-sidebar-backdrop></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+      <div class="sidebar__head">
+        <span class="brand__name">Local<span class="brand__name-accent">Pros</span></span>
+        <button class="sidebar__close" type="button" data-sidebar-close aria-label="Close menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+
+      <p class="sidebar__caption">Menu</p>
+
+      <nav>
+        <a class="sidebar-link is-active" href="#overview" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>
+          </svg>
+          Overview
+        </a>
+        <a class="sidebar-link" href="#bookings" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2.4"/><path d="M3 10h18M8 3v4M16 3v4"/>
+          </svg>
+          My Bookings
+          <span class="sidebar-link__badge" id="nav-bookings-count">6</span>
+        </a>
+        <a class="sidebar-link" href="#messages" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.8-.9L3 20.5l1.6-4.8A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"/>
+          </svg>
+          Messages
+          <span class="sidebar-link__badge" id="nav-messages-count">1</span>
+        </a>
+        <a class="sidebar-link" href="#favorites" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.8 5.7a5 5 0 0 0-7.1 0L12 7.4l-1.7-1.7a5 5 0 0 0-7.1 7.1l8.8 8.8 8.8-8.8a5 5 0 0 0 0-7.1Z"/>
+          </svg>
+          Favorite Specialists
+        </a>
+        <a class="sidebar-link" href="#payments" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="5.5" width="19" height="13" rx="2.4"/><path d="M2.5 10h19"/>
+          </svg>
+          Payment Methods
+        </a>
+        <a class="sidebar-link" href="#account" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>
+          </svg>
+          Account Settings
+        </a>
+      </nav>
+
+      <div class="sidebar__foot">
+        <strong>Need help?</strong>
+        Support replies in under 5 minutes.
+      </div>
+    </aside>
+
+    <main class="dash-main" id="main">
+      <!-- ===================== Overview ===================== -->
+      <section class="dash-section" id="overview" aria-labelledby="overview-title">
+        <div class="page-head">
+          <div>
+            <h1 id="overview-title">Overview</h1>
+            <p>Good afternoon, Ada — 1 active job and 2 upcoming bookings.</p>
+          </div>
+          <div class="page-head__actions">
+            <button class="btn btn-ghost" type="button" data-open-modal="location-modal">Change location</button>
+            <a class="btn btn-primary" href="job-post.html">Book a Service</a>
+          </div>
+        </div>
+
+        <!-- Active job banner -->
+        <div class="active-job" data-active-job>
+          <div>
+            <div class="active-job__top">
+              <span class="status-live"><span class="status-live__dot" aria-hidden="true"></span>Live</span>
+              <span class="eta-chip">Plumber en route · ETA 15 mins</span>
+            </div>
+            <h2 class="active-job__title">Leaking kitchen pipe — repair</h2>
+            <p class="active-job__meta">Booking #LP-2481 · Scheduled today, 2:30 PM · Wuse Zone 2</p>
+
+            <div class="pro-line">
+              <span class="avatar avatar--blue" aria-hidden="true">YM</span>
+              <div>
+                <div class="pro-line__name">Yusuf Musa</div>
+                <div class="pro-line__role">Master Plumber · <span class="pro-line__rating">★ 4.9</span> (320 jobs)</div>
+              </div>
+              <div class="pro-line__actions">
+                <button class="btn btn-soft btn-sm" type="button" data-call>
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:5px;vertical-align:-2px">
+                    <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>
+                  </svg>Call
+                </button>
+                <button class="btn btn-primary btn-sm" type="button" data-chat>
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:5px;vertical-align:-2px">
+                    <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.8-.9L3 20.5l1.6-4.8A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"/>
+                  </svg>Chat
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tracker" role="list" aria-label="Job progress">
+            <div class="tracker__step is-done" role="listitem">
+              <span class="tracker__dot" aria-hidden="true"></span>Request Accepted
+            </div>
+            <div class="tracker__step is-done" role="listitem">
+              <span class="tracker__dot" aria-hidden="true"></span>Pro Assigned
+            </div>
+            <div class="tracker__step is-current" role="listitem">
+              <span class="tracker__dot" aria-hidden="true"></span>En Route
+            </div>
+            <div class="tracker__step" role="listitem">
+              <span class="tracker__dot" aria-hidden="true"></span>Job Complete
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick book -->
+        <div class="section-head" style="margin-top:26px">
+          <div>
+            <h2>Book a service</h2>
+            <p>Pick a category — we’ll match you with verified pros nearby.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" type="button" data-demo>Browse all services</button>
+        </div>
+
+        <div class="quick-grid">
+          <button class="quick-card" type="button" data-book="Plumbing">
+            <span class="quick-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 4.5 19 9M10.5 8.5 15 4M6 20a4 4 0 0 1 0-8h6a4 4 0 0 0 0-8"/>
+              </svg>
+            </span>
+            <span>
+              <span class="quick-card__name">Plumbing</span><br>
+              <span class="quick-card__meta">42 pros nearby</span>
+            </span>
+          </button>
+
+          <button class="quick-card" type="button" data-book="Electrical">
+            <span class="quick-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>
+              </svg>
+            </span>
+            <span>
+              <span class="quick-card__name">Electrical</span><br>
+              <span class="quick-card__meta">37 pros nearby</span>
+            </span>
+          </button>
+
+          <button class="quick-card" type="button" data-book="Cleaning">
+            <span class="quick-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 21h10M9 21V9.5a3 3 0 0 1 6 0V21M8 6l4-4 4 4"/>
+              </svg>
+            </span>
+            <span>
+              <span class="quick-card__name">Cleaning</span><br>
+              <span class="quick-card__meta">51 pros nearby</span>
+            </span>
+          </button>
+
+          <button class="quick-card" type="button" data-book="Appliance Repair">
+            <span class="quick-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="3" width="16" height="18" rx="2.4"/><circle cx="12" cy="13" r="4"/><path d="M8 7h.01M11 7h.01"/>
+              </svg>
+            </span>
+            <span>
+              <span class="quick-card__name">Appliance Repair</span><br>
+              <span class="quick-card__meta">28 pros nearby</span>
+            </span>
+          </button>
+
+          <button class="quick-card" type="button" data-book="Carpentry">
+            <span class="quick-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m14.5 5.5 4 4M3 21l6.5-2.5L20 8a2.1 2.1 0 0 0-3-3L6.5 15.5 3 21Z"/>
+              </svg>
+            </span>
+            <span>
+              <span class="quick-card__name">Carpentry</span><br>
+              <span class="quick-card__meta">19 pros nearby</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================== My Bookings ===================== -->
+      <section class="dash-section" id="bookings" aria-labelledby="bookings-title">
+        <div class="section-head">
+          <div>
+            <h2 id="bookings-title">My Bookings</h2>
+            <p>Track, reschedule or review your service requests.</p>
+          </div>
+          <div class="filter-tabs" role="group" aria-label="Filter bookings">
+            <button class="filter-tab is-active" type="button" data-filter="all" aria-pressed="true">All</button>
+            <button class="filter-tab" type="button" data-filter="active" aria-pressed="false">Active</button>
+            <button class="filter-tab" type="button" data-filter="completed" aria-pressed="false">Completed</button>
+            <button class="filter-tab" type="button" data-filter="canceled" aria-pressed="false">Canceled</button>
+          </div>
+        </div>
+
+        <div class="lp-card" id="bookings-card">
+          <div class="table-wrap">
+            <table class="lp-table">
+              <thead>
+                <tr>
+                  <th scope="col">Service</th>
+                  <th scope="col">Specialist</th>
+                  <th scope="col">Schedule</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-status="active">
+                  <td>
+                    <div class="cell-service">
+                      <span class="cell-service__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M14.5 4.5 19 9M10.5 8.5 15 4M6 20a4 4 0 0 1 0-8h6a4 4 0 0 0 0-8"/>
+                        </svg>
+                      </span>
+                      <span class="cell-service__name">Leak repair</span>
+                    </div>
+                  </td>
+                  <td><div class="cell-provider"><span class="avatar avatar--sm avatar--blue" aria-hidden="true">YM</span><span>Yusuf Musa</span></div></td>
+                  <td class="mono">Today, 2:30 PM</td>
+                  <td><span class="pill pill--confirmed">Confirmed</span></td>
+                  <td class="text-end"><button class="btn btn-ghost btn-sm" type="button" data-demo>Details</button></td>
+                </tr>
+                <tr data-status="active">
+                  <td>
+                    <div class="cell-service">
+                      <span class="cell-service__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>
+                        </svg>
+                      </span>
+                      <span class="cell-service__name">Ceiling fan install</span>
+                    </div>
+                  </td>
+                  <td><div class="cell-provider"><span class="avatar avatar--sm avatar--indigo" aria-hidden="true">CE</span><span>Chika Eze</span></div></td>
+                  <td class="mono">Tomorrow, 10:00 AM</td>
+                  <td><span class="pill pill--pending">Pending</span></td>
+                  <td class="text-end"><button class="btn btn-ghost btn-sm" type="button" data-demo>Details</button></td>
+                </tr>
+                <tr data-status="completed">
+                  <td>
+                    <div class="cell-service">
+                      <span class="cell-service__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M7 21h10M9 21V9.5a3 3 0 0 1 6 0V21M8 6l4-4 4 4"/>
+                        </svg>
+                      </span>
+                      <span class="cell-service__name">Deep clean (2-bed)</span>
+                    </div>
+                  </td>
+                  <td><div class="cell-provider"><span class="avatar avatar--sm avatar--green" aria-hidden="true">BA</span><span>Bisi Ade</span></div></td>
+                  <td class="mono">28 Sep 2026</td>
+                  <td><span class="pill pill--completed">Completed</span></td>
+                  <td class="text-end"><button class="btn btn-ghost btn-sm" type="button" data-demo>Details</button></td>
+                </tr>
+                <tr data-status="completed">
+                  <td>
+                    <div class="cell-service">
+                      <span class="cell-service__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="4" y="3" width="16" height="18" rx="2.4"/><circle cx="12" cy="13" r="4"/><path d="M8 7h.01M11 7h.01"/>
+                        </svg>
+                      </span>
+                      <span class="cell-service__name">AC servicing</span>
+                    </div>
+                  </td>
+                  <td><div class="cell-provider"><span class="avatar avatar--sm avatar--amber" aria-hidden="true">TK</span><span>Tunde Kel</span></div></td>
+                  <td class="mono">21 Sep 2026</td>
+                  <td><span class="pill pill--completed">Completed</span></td>
+                  <td class="text-end"><button class="btn btn-ghost btn-sm" type="button" data-demo>Details</button></td>
+                </tr>
+                <tr data-status="canceled">
+                  <td>
+                    <div class="cell-service">
+                      <span class="cell-service__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="m14.5 5.5 4 4M3 21l6.5-2.5L20 8a2.1 2.1 0 0 0-3-3L6.5 15.5 3 21Z"/>
+                        </svg>
+                      </span>
+                      <span class="cell-service__name">Shelf mounting</span>
+                    </div>
+                  </td>
+                  <td><div class="cell-provider"><span class="avatar avatar--sm avatar--indigo" aria-hidden="true">EO</span><span>Emeka O.</span></div></td>
+                  <td class="mono">12 Sep 2026</td>
+                  <td><span class="pill pill--canceled">Canceled</span></td>
+                  <td class="text-end"><button class="btn btn-ghost btn-sm" type="button" data-demo>Details</button></td>
+                </tr>
+                <tr data-status="completed">
+                  <td>
+                    <div class="cell-service">
+                      <span class="cell-service__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M14.5 4.5 19 9M10.5 8.5 15 4M6 20a4 4 0 0 1 0-8h6a4 4 0 0 0 0-8"/>
+                        </svg>
+                      </span>
+                      <span class="cell-service__name">Water heater swap</span>
+                    </div>
+                  </td>
+                  <td><div class="cell-provider"><span class="avatar avatar--sm avatar--blue" aria-hidden="true">YM</span><span>Yusuf Musa</span></div></td>
+                  <td class="mono">05 Sep 2026</td>
+                  <td><span class="pill pill--completed">Completed</span></td>
+                  <td class="text-end"><button class="btn btn-ghost btn-sm" type="button" data-demo>Details</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-foot">
+            <span id="bookings-count">Showing 6 of 6 bookings</span>
+            <button class="btn btn-ghost btn-sm" type="button" data-demo>View full history</button>
+          </div>
+        </div>
+
+        <div class="lp-card" id="bookings-empty" hidden>
+          <div class="empty-state">
+            <span class="empty-state__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="16" rx="2.4"/><path d="M3 10h18M8 3v4M16 3v4"/>
+              </svg>
+            </span>
+            <p class="empty-state__title">No bookings here</p>
+            <p class="empty-state__text">Nothing matches this filter yet — book a service to get started.</p>
+            <a class="btn btn-primary" href="job-post.html">Book a Service</a>
+          </div>
+        </section>
+      </section>
+
+      <!-- ===================== Messages ===================== -->
+      <section class="dash-section" id="messages" aria-labelledby="messages-title">
+        <div class="section-head">
+          <div>
+            <h2 id="messages-title">Messages</h2>
+            <p>Chat with your specialists — replies arrive in real time.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" type="button" data-demo>New message</button>
+        </div>
+
+        <div class="lp-card">
+          <div class="msg-item">
+            <span class="avatar avatar--blue" aria-hidden="true">YM</span>
+            <div class="msg-item__body">
+              <div class="msg-item__name">Yusuf Musa <span class="msg-item__unread" aria-hidden="true"></span></div>
+              <div class="msg-item__text">I’m 10 minutes away — please unlock the gate.</div>
+            </div>
+            <span class="msg-item__time">12:40 PM</span>
+            <button class="btn btn-soft btn-sm" type="button" data-chat>Reply</button>
+          </div>
+          <div class="msg-item">
+            <span class="avatar avatar--indigo" aria-hidden="true">CE</span>
+            <div class="msg-item__body">
+              <div class="msg-item__name">Chika Eze</div>
+              <div class="msg-item__text">Your fan installation quote is ready for review.</div>
+            </div>
+            <span class="msg-item__time">Yesterday</span>
+            <button class="btn btn-soft btn-sm" type="button" data-chat>Reply</button>
+          </div>
+          <div class="msg-item">
+            <span class="avatar avatar--green" aria-hidden="true">BA</span>
+            <div class="msg-item__body">
+              <div class="msg-item__name">Bisi Ade</div>
+              <div class="msg-item__text">Thanks for the lovely review — see you next month!</div>
+            </div>
+            <span class="msg-item__time">Mon</span>
+            <button class="btn btn-soft btn-sm" type="button" data-chat>Reply</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== Favorites ===================== -->
+      <section class="dash-section" id="favorites" aria-labelledby="favorites-title">
+        <div class="section-head">
+          <div>
+            <h2 id="favorites-title">Favorite Specialists</h2>
+            <p>Pros you’ve booked before and rated highly.</p>
+          </div>
+        </div>
+
+        <div class="fav-grid">
+          <article class="prov-card">
+            <div class="prov-card__top">
+              <span class="avatar avatar--lg avatar--blue" aria-hidden="true">YM</span>
+              <div>
+                <div class="prov-card__name">Yusuf Musa</div>
+                <div class="prov-card__role">Master Plumber</div>
+              </div>
+            </div>
+            <div class="prov-card__meta">
+              <span class="star">★ <b>4.9</b></span>
+              <span><b>320</b> jobs</span>
+              <span><b>1.2 km</b> away</span>
+            </div>
+            <button class="btn btn-primary btn-sm" type="button" data-book="Plumbing">Book Again</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-chat style="margin-top:8px">Message</button>
+          </article>
+
+          <article class="prov-card">
+            <div class="prov-card__top">
+              <span class="avatar avatar--lg avatar--indigo" aria-hidden="true">CE</span>
+              <div>
+                <div class="prov-card__name">Chika Eze</div>
+                <div class="prov-card__role">Certified Electrician</div>
+              </div>
+            </div>
+            <div class="prov-card__meta">
+              <span class="star">★ <b>4.8</b></span>
+              <span><b>214</b> jobs</span>
+              <span><b>2.4 km</b> away</span>
+            </div>
+            <button class="btn btn-primary btn-sm" type="button" data-book="Electrical">Book Again</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-chat style="margin-top:8px">Message</button>
+          </article>
+
+          <article class="prov-card">
+            <div class="prov-card__top">
+              <span class="avatar avatar--lg avatar--green" aria-hidden="true">BA</span>
+              <div>
+                <div class="prov-card__name">Bisi Ade</div>
+                <div class="prov-card__role">Home Cleaning Specialist</div>
+              </div>
+            </div>
+            <div class="prov-card__meta">
+              <span class="star">★ <b>4.9</b></span>
+              <span><b>412</b> jobs</span>
+              <span><b>0.8 km</b> away</span>
+            </div>
+            <button class="btn btn-primary btn-sm" type="button" data-book="Cleaning">Book Again</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-chat style="margin-top:8px">Message</button>
+          </article>
+        </div>
+      </section>
+
+      <!-- ===================== Payment methods ===================== -->
+      <section class="dash-section" id="payments" aria-labelledby="payments-title">
+        <div class="section-head">
+          <div>
+            <h2 id="payments-title">Payment Methods</h2>
+            <p>Cards on file — payments release after each completed job.</p>
+          </div>
+        </div>
+
+        <div class="lp-card">
+          <div class="pay-row">
+            <span class="pay-row__brand" aria-hidden="true">VERVE</span>
+            <div>
+              <div class="pay-row__num">•••• •••• •••• 4821</div>
+              <div class="pay-row__meta">Expires 08/28 · Default card</div>
+            </div>
+            <span class="chip chip--green" style="margin-left:auto">Default</span>
+            <button class="btn btn-ghost btn-sm" type="button" data-demo>Edit</button>
+          </div>
+          <div class="pay-row">
+            <span class="pay-row__brand" aria-hidden="true">MC</span>
+            <div>
+              <div class="pay-row__num">•••• •••• •••• 9034</div>
+              <div class="pay-row__meta">Expires 02/27</div>
+            </div>
+            <span class="chip" style="margin-left:auto">Backup</span>
+            <button class="btn btn-ghost btn-sm" type="button" data-demo>Edit</button>
+          </div>
+          <div class="lp-card__body">
+            <button class="pay-add" type="button" data-demo>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+              Add a new card
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== Account settings ===================== -->
+      <section class="dash-section" id="account" aria-labelledby="account-title">
+        <div class="section-head">
+          <div>
+            <h2 id="account-title">Account Settings</h2>
+            <p>Your personal details and contact information.</p>
+          </div>
+        </div>
+
+        <form class="lp-card lp-card__body" data-settings-form>
+          <div class="settings-grid">
+            <div>
+              <label class="field-label" for="set-name">Full name</label>
+              <input class="lp-input" id="set-name" name="name" type="text" value="Ada Obi" autocomplete="name">
+            </div>
+            <div>
+              <label class="field-label" for="set-email">Email address</label>
+              <input class="lp-input" id="set-email" name="email" type="email" value="ada@example.com" autocomplete="email">
+            </div>
+            <div>
+              <label class="field-label" for="set-phone">Phone number</label>
+              <input class="lp-input" id="set-phone" name="phone" type="tel" value="+234 801 234 5678" autocomplete="tel">
+            </div>
+            <div>
+              <label class="field-label" for="set-area">Service area</label>
+              <input class="lp-input" id="set-area" name="area" type="text" value="Wuse Zone 2, Abuja" readonly>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px">
+            <button class="btn btn-primary" type="submit">Save changes</button>
+            <button class="btn btn-ghost" type="button" data-demo>Change password</button>
+            <button class="btn btn-decline" type="button" data-demo style="margin-left:auto">Deactivate account</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================== Location modal ===================== -->
+  <div class="modal fade" id="location-modal" tabindex="-1" role="dialog"
+       aria-modal="true" aria-labelledby="location-modal-title" hidden>
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow">Service location</div>
+            <h2 class="modal-title" id="location-modal-title">Choose your area</h2>
+          </div>
+          <button class="btn-close" type="button" data-close-modal aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="location-search">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="color:var(--muted);flex:none">
+              <circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>
+            </svg>
+            <label class="visually-hidden" for="location-search">Search areas</label>
+            <input id="location-search" type="search" placeholder="Search area, e.g. Wuse" autocomplete="off" data-autofocus>
+          </div>
+
+          <ul class="location-list" id="location-list">
+            <li class="location-list__group">Abuja</li>
+            <li><button class="location-option" type="button" data-area="Wuse Zone 2" data-city="Abuja">Wuse Zone 2<span>FCT</span></button></li>
+            <li><button class="location-option" type="button" data-area="Maitama" data-city="Abuja">Maitama<span>FCT</span></button></li>
+            <li><button class="location-option" type="button" data-area="Asokoro" data-city="Abuja">Asokoro<span>FCT</span></button></li>
+            <li><button class="location-option" type="button" data-area="Garki" data-city="Abuja">Garki<span>FCT</span></button></li>
+            <li><button class="location-option" type="button" data-area="Jabi" data-city="Abuja">Jabi<span>FCT</span></button></li>
+            <li class="location-list__group">Lagos</li>
+            <li><button class="location-option" type="button" data-area="Lekki Phase 1" data-city="Lagos">Lekki Phase 1<span>Lagos</span></button></li>
+            <li><button class="location-option" type="button" data-area="Ikoyi" data-city="Lagos">Ikoyi<span>Lagos</span></button></li>
+            <li><button class="location-option" type="button" data-area="Yaba" data-city="Lagos">Yaba<span>Lagos</span></button></li>
+            <li><button class="location-option" type="button" data-area="Ikeja" data-city="Lagos">Ikeja<span>Lagos</span></button></li>
+            <li><button class="location-option" type="button" data-area="Surulere" data-city="Lagos">Surulere<span>Lagos</span></button></li>
+          </ul>
+          <p class="empty-state__text" id="location-empty" hidden style="text-align:center;margin-top:14px">
+            No matching area — try another spelling.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="button" data-gps>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px;vertical-align:-2px">
+              <circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>
+            </svg>
+            Use my location
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop fade" id="lp-backdrop" hidden></div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="js/core.js" defer></script>
+  <script src="js/dashboard.js" defer></script>
+</body>
+</html>

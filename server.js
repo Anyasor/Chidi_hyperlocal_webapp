@@ -1,0 +1,227 @@
+/**
+ * LocalPros · server.js
+ * Express application entry point.
+ *
+ * Configures the EJS view engine, serves static assets from /public and
+ * renders the dynamic dashboards + job posting flow from /views.
+ * A Socket.IO server is attached for real-time chat / job status updates.
+ */
+import "dotenv/config";
+import path from "path";
+import { fileURLToPath } from "url";
+import http from "http";
+import express from "express";
+import session from "express-session";
+import { Server } from "socket.io";
+import passport from "./config/passport.js";
+import viewRoutes from "./routes/viewRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
+import apiRoutes from "./routes/apiRoutes.js";
+import { requireAuth, requireAdmin } from "./middleware/auth.js";
+import { createJob } from "./controllers/jobController.js";
+import {
+  users,
+  customerJobs,
+  providerLeads,
+  providerSchedule,
+  serviceCategories,
+  formatNaira,
+  formatBudget,
+  initials,
+  toTemplateUser,
+  selectActiveJob,
+  toActiveJob,
+} from "./config/mockData.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+
+/* ------------------------------------------------------------------ view engine */
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "views"));
+
+/* ------------------------------------------------------------------ middleware */
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+app.use(express.static(path.join(__dirname, "public")));
+
+/* ------------------------------------------------------------------ session + auth
+   Session cookie carries the login. Passport reads/writes req.user from it. */
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET ,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+    },
+  })
+);
+app.use(passport.initialize());
+app.use(passport.session());
+
+/* ------------------------------------------------------------------ view locals
+   Expose the authenticated user (and related flags) to every EJS view, so the
+   navbar and pages can render logged-in vs logged-out states automatically. */
+app.use((req, res, next) => {
+  const authed = req.isAuthenticated && req.isAuthenticated();
+  const currentUser = authed ? toTemplateUser(req.user) : null;
+
+  res.locals.user = currentUser;
+  res.locals.currentUser = currentUser;
+  res.locals.isAuthenticated = Boolean(currentUser);
+  res.locals.isProvider = Boolean(currentUser && currentUser.role === "provider");
+  res.locals.dashboardHref = currentUser
+    ? currentUser.role === "provider"
+      ? "/provider/dashboard"
+      : "/customer/dashboard"
+    : "/signup";
+
+  next();
+});
+
+/* ------------------------------------------------------------------ auth routes
+   POST /signup, POST /login, POST /logout, GET /me. */
+app.use("/", authRoutes);
+
+/* ------------------------------------------------------------------ helpers
+   initials() / toTemplateUser() and the demo fixtures (users, customerJobs,
+   providerLeads, providerSchedule, serviceCategories, formatNaira,
+   formatBudget) now live in config/mockData.js so the DB-backed view routes
+   (routes/viewRoutes.js) can use the same fallbacks. */
+
+/* ------------------------------------------------------------------ routes */
+app.get("/", (req, res) => {
+  const isAuthed = req.isAuthenticated && req.isAuthenticated();
+  res.render("index", {
+    user: isAuthed ? toTemplateUser(req.user) : null,
+  });
+});
+
+/* Legacy static filenames -> new dynamic routes (keeps old links working). */
+app.get("/index.html", (req, res) => res.redirect("/"));
+app.get("/customer-dashboard.html", (req, res) => res.redirect("/customer/dashboard"));
+app.get("/provider-dashboard.html", (req, res) => res.redirect("/provider/dashboard"));
+app.get("/job-post.html", (req, res) => res.redirect("/jobs/new"));
+app.get("/login.html", (req, res) => res.redirect("/login"));
+app.get("/signup.html", (req, res) => res.redirect("/signup"));
+app.get("/messages.html", (req, res) => res.redirect("/messages"));
+app.get("/admin.html", (req, res) => res.redirect("/admin"));
+
+/* Auth pages. */
+app.get("/login", (req, res) => {
+  if (req.isAuthenticated && req.isAuthenticated()) {
+    return res.redirect(req.user.role === "provider" ? "/provider/dashboard" : "/customer/dashboard");
+  }
+  res.render("login");
+});
+app.get("/signup", (req, res) => {
+  if (req.isAuthenticated && req.isAuthenticated()) {
+    return res.redirect(req.user.role === "provider" ? "/provider/dashboard" : "/customer/dashboard");
+  }
+  res.render("signup");
+});
+
+/* Authenticated dashboards + job form — DB-first with mock fallback.
+   Mounted from routes/viewRoutes.js (real PostgreSQL/PostGIS data). */
+app.use(viewRoutes);
+
+/* Public + protected pages. */
+// /messages: signed-in users only (in-app chat needs an identity).
+app.get("/messages", requireAuth, (req, res) => {
+  res.render("messages", {
+    title: "Messages — LocalPros",
+    metaDescription:
+      "LocalPros in-app chat — message your customer or provider, share photos, arrival pins and live job updates for bookings.",
+  });
+});
+
+// /admin: admin role only (403 / redirect for non-admins, 401 → /login).
+app.get("/admin", requireAdmin, (req, res) => {
+  res.render("admin", {
+    title: "Super Admin Operations — LocalPros",
+    metaDescription:
+      "LocalPros Super Admin — verification, disputes, zones and payout operations.",
+  });
+});
+
+/* JSON API (hero search, …). */
+app.use("/api", apiRoutes);
+
+// Keep legacy mock routes available as fallbacks if DB is not configured
+app.get("/dashboard/customer-mock", (req, res) => {
+  const user = { ...users.customer, initials: initials(users.customer.fullName) };
+  res.render("customer-dashboard", {
+    title: "Dashboard — LocalPros",
+    metaDescription:
+      "LocalPros customer dashboard — track bookings, chat with specialists and manage your account.",
+    styles: ["dashboard.css"],
+    scripts: ["/js/core.js", "/js/dashboard.js"],
+    user,
+    jobs: customerJobs,
+    activeJob: toActiveJob(selectActiveJob(customerJobs)),
+    formatNaira,
+  });
+});
+
+app.get("/dashboard/provider-mock", (req, res) => {
+  const user = { ...users.provider, initials: initials(users.provider.fullName) };
+  res.render("provider-dashboard", {
+    title: "Provider Dashboard — LocalPros",
+    metaDescription:
+      "LocalPros provider dashboard — nearby job leads, schedule, earnings and verification.",
+    styles: ["dashboard.css"],
+    scripts: ["/js/core.js", "/js/dashboard.js"],
+    user,
+    isOnline: true,
+    leads: providerLeads,
+    schedule: providerSchedule,
+    formatBudget,
+  });
+});
+
+app.get("/jobs/new-mock", (req, res) => {
+  const user = { ...users.customer, initials: initials(users.customer.fullName) };
+  res.render("new-job", {
+    title: "Post a Job — LocalPros",
+    metaDescription:
+      "Post a job on LocalPros in 3 quick steps — service details, location and schedule, then budget.",
+    styles: ["dashboard.css", "job.css"],
+    scripts: ["/js/core.js", "/js/job.js"],
+    user,
+    categories: serviceCategories,
+    addresses: [],
+    defaultAddress: null,
+    selectedCategory: String(req.query.category || ""),
+  });
+});
+
+// POST /jobs/new — real, validated job persistence (controllers/jobController.js).
+app.post("/jobs/new", requireAuth, createJob);
+
+/* ------------------------------------------------------------------ sockets */
+io.on("connection", (socket) => {
+  console.log("socket connected:", socket.id);
+  socket.on("disconnect", () => console.log("socket disconnected:", socket.id));
+});
+
+/* ------------------------------------------------------------------ errors */
+app.use((req, res) => {
+  res.status(404).send("404 — Page not found");
+});
+
+const PORT = process.env.PORT || 5000;
+server.listen(PORT, () => {
+  console.log(`LocalPros running at http://localhost:${PORT}`);
+});
+
+export { app, server, io };
+
+

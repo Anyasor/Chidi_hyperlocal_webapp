@@ -1,0 +1,1296 @@
+<%
+  /* ------------------------------------------------------------------ *
+   * views/admin.ejs — admin dashboard
+   * Locals (optional): title, metaDescription
+   * ------------------------------------------------------------------ */
+  const docTitle = typeof title !== "undefined" ? title : "Super Admin Operations — LocalPros";
+  const docDescription =
+    typeof metaDescription !== "undefined"
+      ? metaDescription
+      : "LocalPros Super Admin — verification, disputes, zones and payout operations.";
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="<%= docDescription %>">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= docTitle %></title>
+
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+
+<body class="admin-body" data-page="admin">
+  <a class="skip-link" href="#admin-main">Skip to main content</a>
+
+  <div class="admin-shell">
+
+    <!-- ============================================================
+         SIDEBAR
+    ============================================================ -->
+    <aside class="side" id="admin-side" aria-label="Admin sections">
+      <div class="side__brand">
+        <span class="side__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/>
+          </svg>
+        </span>
+        <span class="side__brand-text">LocalPros <strong>Ops</strong></span>
+        <button class="side__close" type="button" data-side-close aria-label="Close navigation">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <nav class="side__nav">
+        <p class="side__label">Operations</p>
+        <a class="side-link is-active" href="#admin-overview" data-admin-nav="overview">
+          <span class="side-link__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M9.5 19V5M15 19v-7M20.5 19v-11"/></svg>
+          </span>
+          <span class="side-link__text">Platform Analytics Overview</span>
+        </a>
+        <a class="side-link" href="#admin-verification" data-admin-nav="verification">
+          <span class="side-link__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.4"/><circle cx="9" cy="11.5" r="2.2"/><path d="M14 10h4M14 14h4M5.5 16.5c.9-1.6 4.9-1.6 5.8 0"/></svg>
+          </span>
+          <span class="side-link__text">Provider Verification Queue</span>
+          <span class="side-link__badge" id="nav-kyc-count">14</span>
+        </a>
+        <a class="side-link" href="#admin-disputes" data-admin-nav="disputes">
+          <span class="side-link__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4M12 17h.01"/></svg>
+          </span>
+          <span class="side-link__text">Dispute &amp; Escalation Desk</span>
+          <span class="side-link__badge side-link__badge--danger" id="nav-dispute-count">5</span>
+        </a>
+        <a class="side-link" href="#admin-zones" data-admin-nav="zones">
+          <span class="side-link__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+          </span>
+          <span class="side-link__text">Zone &amp; Geo-Fence Management</span>
+        </a>
+        <a class="side-link" href="#admin-payouts" data-admin-nav="payouts">
+          <span class="side-link__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13" rx="2.4"/><path d="M2.5 10.5h19M6.5 15h4"/></svg>
+          </span>
+          <span class="side-link__text">Commission &amp; Payout Controls</span>
+        </a>
+
+        <p class="side__label">Configuration</p>
+        <a class="side-link" href="#admin-settings" data-admin-nav="settings">
+          <span class="side-link__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 14.5a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1.03Z"/></svg>
+          </span>
+          <span class="side-link__text">System Settings</span>
+        </a>
+        <a class="side-link" href="#admin-audit" data-admin-nav="audit">
+          <span class="side-link__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+          </span>
+          <span class="side-link__text">Audit Logs</span>
+        </a>
+      </nav>
+
+      <div class="side__foot">
+        <div class="side__status">
+          <span class="dot dot--green" aria-hidden="true"></span>
+          <div>
+            <strong>All systems operational</strong>
+            <span>v4.2.0 · build 2026.10</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div class="side-backdrop" id="side-backdrop" hidden></div>
+
+    <!-- ============================================================
+         CONTENT COLUMN
+    ============================================================ -->
+    <div class="admin-col">
+
+      <!-- ---------- Top security header ---------- -->
+      <header class="topbar">
+        <div class="topbar__inner">
+          <button class="topbar__burger" type="button" data-side-open aria-label="Open navigation" aria-controls="admin-side">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+
+          <div class="topbar__title">
+            <h1>LocalPros Super Admin</h1>
+            <span class="mode-badge" role="status">
+              <span class="mode-badge__dot" aria-hidden="true"></span>
+              System Mode: Live Operations
+            </span>
+          </div>
+
+          <!-- Universal search -->
+          <form class="gsearch" id="gsearch" role="search" aria-label="Global lookup">
+            <span class="gsearch__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+            </span>
+            <input class="gsearch__input" id="gsearch-input" type="search" autocomplete="off"
+                   placeholder="Search User ID, Booking ID or Phone Number"
+                   aria-label="Search any User ID, Booking ID or Phone Number"
+                   aria-describedby="gsearch-hint">
+            <kbd class="gsearch__kbd" aria-hidden="true">/</kbd>
+            <p class="visually-hidden" id="gsearch-hint">Press slash to focus search. Try USR-1042, LP-4821 or 08031234567.</p>
+          </form>
+
+          <!-- Security status indicators -->
+          <ul class="secpills" aria-label="Security status">
+            <li class="secpill" title="Transport security">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg>
+              TLS 1.3
+            </li>
+            <li class="secpill secpill--green" title="Multi-factor authentication">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.4-3.1 8.2-7.5 9.5-4.4-1.3-7.5-5.1-7.5-9.5V6L12 3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>
+              2FA On
+            </li>
+            <li class="secpill secpill--amber" title="Session expires in">Session 14:32</li>
+          </ul>
+
+          <!-- Admin profile -->
+          <div class="profile" id="profile">
+            <button class="profile__btn" type="button" id="profile-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-menu">
+              <span class="profile__avatar" aria-hidden="true">AO</span>
+              <span class="profile__meta">
+                <strong>Adaeze Okonkwo</strong>
+                <span>Super Administrator</span>
+              </span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="profile__menu" id="profile-menu" role="menu" aria-labelledby="profile-btn" hidden>
+              <div class="profile__menu-head">
+                <strong>Adaeze Okonkwo</strong>
+                <span>admin@localpros.ng</span>
+              </div>
+              <a class="profile__item" role="menuitem" href="#admin-audit" data-admin-nav="audit">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/></svg>
+                Audit Logs
+              </a>
+              <button class="profile__item profile__item--danger" role="menuitem" type="button" data-logout>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 17l5-5-5-5M20 12H9M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/></svg>
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ---------- Main ---------- -->
+      <main class="admin-main" id="admin-main">
+
+        <!-- ================= MODULE 1 · ANALYTICS OVERVIEW ================= -->
+        <section class="admin-panel is-active" id="admin-overview" data-panel="overview" aria-labelledby="overview-title" tabindex="-1">
+          <div class="panel-head">
+            <div>
+              <p class="crumb"><span>Operations</span> / Platform Analytics</p>
+              <h2 id="overview-title">Platform Analytics Overview</h2>
+              <p class="panel-head__sub">Live health of the LocalPros marketplace — updated 30 seconds ago.</p>
+            </div>
+            <div class="panel-head__actions">
+              <button class="btn btn-ghost btn-sm" type="button" data-export>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px;vertical-align:-2px"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M4 20h16"/></svg>
+                Export report
+              </button>
+              <button class="btn btn-primary btn-sm" type="button" data-refresh>Refresh data</button>
+            </div>
+          </div>
+
+          <!-- KPI cards -->
+          <div class="kpi-grid">
+            <article class="kpi">
+              <div class="kpi__top">
+                <span class="kpi__label">Gross Platform Revenue</span>
+                <span class="kpi__icon kpi__icon--blue" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h10M7 9h10M9.5 14a2.5 2.5 0 0 1 5 0v4.5h-5V14Z"/><path d="M12 14v4.5"/></svg>
+                </span>
+              </div>
+              <p class="kpi__value">₦8,450,000</p>
+              <div class="kpi__foot">
+                <span class="delta delta--up">+12%</span>
+                <span class="kpi__hint">vs last 30 days</span>
+              </div>
+            </article>
+
+            <article class="kpi">
+              <div class="kpi__top">
+                <span class="kpi__label">Live Active Bookings</span>
+                <span class="kpi__icon kpi__icon--green" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+                </span>
+              </div>
+              <p class="kpi__value" id="metric-bookings">184 <span>Jobs In Progress</span></p>
+              <div class="kpi__foot">
+                <span class="delta delta--up">+8%</span>
+                <span class="kpi__hint">62 starting this hour</span>
+              </div>
+            </article>
+
+            <article class="kpi">
+              <div class="kpi__top">
+                <span class="kpi__label">Pending ID Verifications</span>
+                <span class="kpi__icon kpi__icon--amber" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.4"/><path d="M7 10h4M7 14h6M15 10h2"/></svg>
+                </span>
+              </div>
+              <p class="kpi__value"><span id="metric-kyc">14</span> <span>Applications Waiting</span></p>
+              <div class="kpi__foot">
+                <span class="delta delta--flat">SLA 6h</span>
+                <span class="kpi__hint">oldest waiting 4h 12m</span>
+              </div>
+            </article>
+
+            <article class="kpi">
+              <div class="kpi__top">
+                <span class="kpi__label">Open Disputes</span>
+                <span class="kpi__icon kpi__icon--red" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4M12 17h.01"/></svg>
+                </span>
+              </div>
+              <p class="kpi__value"><span id="metric-disputes">3</span> <span>Critical Escalations</span></p>
+              <div class="kpi__foot">
+                <span class="delta delta--down">+2 today</span>
+                <span class="kpi__hint"><span id="metric-disputes-open">5</span> open in total</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Overview split -->
+          <div class="split-grid">
+            <div class="card">
+              <div class="card__head">
+                <h3>Recent platform activity</h3>
+                <a class="link-more" href="#admin-audit" data-admin-nav="audit">View audit log</a>
+              </div>
+              <div class="table-wrap">
+                <table class="dt">
+                  <thead>
+                    <tr>
+                      <th scope="col">Time</th>
+                      <th scope="col">Event</th>
+                      <th scope="col">Actor</th>
+                      <th scope="col">Type</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="mono">12:41:08</td>
+                      <td>Provider <strong>KFC-8821 · Musa Bello</strong> approved KYC</td>
+                      <td>A. Okonkwo</td>
+                      <td><span class="pill pill--green">Verification</span></td>
+                    </tr>
+                    <tr>
+                      <td class="mono">12:37:55</td>
+                      <td>Escrow ₦18,500 released for <strong>LP-4821</strong></td>
+                      <td>System</td>
+                      <td><span class="pill pill--blue">Payout</span></td>
+                    </tr>
+                    <tr>
+                      <td class="mono">12:31:19</td>
+                      <td>Dispute <strong>DSP-1043</strong> escalated to super admin</td>
+                      <td>Chidi Nwosu</td>
+                      <td><span class="pill pill--red">Dispute</span></td>
+                    </tr>
+                    <tr>
+                      <td class="mono">12:22:40</td>
+                      <td>Geo-fence radius updated for <strong>Maitama</strong> → 7 km</td>
+                      <td>A. Okonkwo</td>
+                      <td><span class="pill pill--amber">Zones</span></td>
+                    </tr>
+                    <tr>
+                      <td class="mono">12:15:02</td>
+                      <td>New signup <strong>USR-1096</strong> from Gwarinpa</td>
+                      <td>System</td>
+                      <td><span class="pill pill--blue">Accounts</span></td>
+                    </tr>
+                    <tr>
+                      <td class="mono">11:58:47</td>
+                      <td>Commission rate confirmed at <strong>5%</strong> for Q4</td>
+                      <td>A. Okonkwo</td>
+                      <td><span class="pill pill--blue">Config</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card__head">
+                <h3>Operational status</h3>
+                <span class="card__hint">Live probes</span>
+              </div>
+              <ul class="status-list">
+                <li>
+                  <span class="dot dot--green" aria-hidden="true"></span>
+                  <strong>API Gateway</strong>
+                  <span class="status-list__meta">99.99% · 82 ms</span>
+                </li>
+                <li>
+                  <span class="dot dot--green" aria-hidden="true"></span>
+                  <strong>Payments &amp; Escrow</strong>
+                  <span class="status-list__meta">99.98% · 121 ms</span>
+                </li>
+                <li>
+                  <span class="dot dot--amber" aria-hidden="true"></span>
+                  <strong>Maps &amp; Geo-fencing</strong>
+                  <span class="status-list__meta">Degraded · 340 ms</span>
+                </li>
+                <li>
+                  <span class="dot dot--green" aria-hidden="true"></span>
+                  <strong>Push &amp; SMS delivery</strong>
+                  <span class="status-list__meta">100% · 64 ms</span>
+                </li>
+                <li>
+                  <span class="dot dot--green" aria-hidden="true"></span>
+                  <strong>ID Verification (NIN)</strong>
+                  <span class="status-list__meta">99.90% · 210 ms</span>
+                </li>
+              </ul>
+              <div class="notice">
+                <strong>Peak-hour advisory</strong>
+                <p>18:00–21:00 WAT demand spike expected in Wuse &amp; Garki. Two extra verification reviewers are on standby.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= MODULE 2 · PROVIDER VERIFICATION (KYC) ================= -->
+        <section class="admin-panel" id="admin-verification" data-panel="verification" aria-labelledby="verification-title" tabindex="-1" hidden>
+          <div class="panel-head">
+            <div>
+              <p class="crumb"><span>Operations</span> / Verification</p>
+              <h2 id="verification-title">Provider Verification Queue (KYC)</h2>
+              <p class="panel-head__sub">Inspect government IDs and trade certificates, then approve, request re-upload or reject.</p>
+            </div>
+            <div class="panel-head__actions">
+              <span class="meta-chip">Oldest application <strong>4h 12m</strong></span>
+            </div>
+          </div>
+
+          <!-- Tabs -->
+          <div class="tabs" role="tablist" aria-label="Verification queue status">
+            <button class="tab is-active" type="button" role="tab" aria-selected="true" data-kyc-tab="pending">
+              Pending Approval <span class="tab__count" data-kyc-count="pending">4</span>
+            </button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-kyc-tab="approved">
+              Approved Pros <span class="tab__count" data-kyc-count="approved">3</span>
+            </button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-kyc-tab="rejected">
+              Rejected Applications <span class="tab__count" data-kyc-count="rejected">2</span>
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table class="dt" id="kyc-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Provider Name</th>
+                    <th scope="col">Trade / Profession</th>
+                    <th scope="col">Operating Radius</th>
+                    <th scope="col">ID Document Type</th>
+                    <th scope="col">Submission Date</th>
+                    <th scope="col">Status</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- pending -->
+                  <tr data-kyc-row data-kyc-id="KYC-2041" data-status="pending">
+                    <td data-label="Provider"><strong>Ibrahim Sule</strong><span class="sub">KYC-2041 · 08031234567</span></td>
+                    <td data-label="Trade">Plumbing</td>
+                    <td data-label="Radius">5 km — Wuse Zone 2</td>
+                    <td data-label="ID Document">NIN Slip</td>
+                    <td data-label="Submitted" class="mono">07 Oct 2026, 08:31</td>
+                    <td data-label="Status"><span class="pill pill--amber">Pending</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-primary btn-xs" type="button" data-kyc-open="KYC-2041">Review</button>
+                    </td>
+                  </tr>
+                  <tr data-kyc-row data-kyc-id="KYC-2040" data-status="pending">
+                    <td data-label="Provider"><strong>Grace Adeyemi</strong><span class="sub">KYC-2040 · 08098765432</span></td>
+                    <td data-label="Trade">Electrical</td>
+                    <td data-label="Radius">7 km — Maitama</td>
+                    <td data-label="ID Document">Driver’s Licence</td>
+                    <td data-label="Submitted" class="mono">07 Oct 2026, 07:12</td>
+                    <td data-label="Status"><span class="pill pill--amber">Pending</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-primary btn-xs" type="button" data-kyc-open="KYC-2040">Review</button>
+                    </td>
+                  </tr>
+                  <tr data-kyc-row data-kyc-id="KYC-2039" data-status="pending">
+                    <td data-label="Provider"><strong>Emeka Obi</strong><span class="sub">KYC-2039 · 07011223344</span></td>
+                    <td data-label="Trade">Carpentry</td>
+                    <td data-label="Radius">10 km — Gwarinpa</td>
+                    <td data-label="ID Document">NIN Slip + Trade Cert.</td>
+                    <td data-label="Submitted" class="mono">06 Oct 2026, 19:48</td>
+                    <td data-label="Status"><span class="pill pill--amber">Pending</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-primary btn-xs" type="button" data-kyc-open="KYC-2039">Review</button>
+                    </td>
+                  </tr>
+                  <tr data-kyc-row data-kyc-id="KYC-2038" data-status="pending">
+                    <td data-label="Provider"><strong>Aisha Mohammed</strong><span class="sub">KYC-2038 · 08155667788</span></td>
+                    <td data-label="Trade">Cleaning</td>
+                    <td data-label="Radius">4 km — Garki</td>
+                    <td data-label="ID Document">International Passport</td>
+                    <td data-label="Submitted" class="mono">06 Oct 2026, 16:05</td>
+                    <td data-label="Status"><span class="pill pill--amber">Pending</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-primary btn-xs" type="button" data-kyc-open="KYC-2038">Review</button>
+                    </td>
+                  </tr>
+
+                  <!-- approved -->
+                  <tr data-kyc-row data-kyc-id="KYC-2037" data-status="approved" hidden>
+                    <td data-label="Provider"><strong>Musa Bello</strong><span class="sub">KYC-2037 · 08033445566</span></td>
+                    <td data-label="Trade">Appliance Repair</td>
+                    <td data-label="Radius">6 km — Wuse Zone 1</td>
+                    <td data-label="ID Document">NIN Slip</td>
+                    <td data-label="Submitted" class="mono">05 Oct 2026, 11:20</td>
+                    <td data-label="Status"><span class="pill pill--green">Approved</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-ghost btn-xs" type="button" data-kyc-open="KYC-2037">View</button>
+                    </td>
+                  </tr>
+                  <tr data-kyc-row data-kyc-id="KYC-2036" data-status="approved" hidden>
+                    <td data-label="Provider"><strong>Ngozi Eze</strong><span class="sub">KYC-2036 · 07099887766</span></td>
+                    <td data-label="Trade">Painting</td>
+                    <td data-label="Radius">8 km — Asokoro</td>
+                    <td data-label="ID Document">Driver’s Licence</td>
+                    <td data-label="Submitted" class="mono">05 Oct 2026, 09:03</td>
+                    <td data-label="Status"><span class="pill pill--green">Approved</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-ghost btn-xs" type="button" data-kyc-open="KYC-2036">View</button>
+                    </td>
+                  </tr>
+                  <tr data-kyc-row data-kyc-id="KYC-2035" data-status="approved" hidden>
+                    <td data-label="Provider"><strong>Tunde Bakare</strong><span class="sub">KYC-2035 · 08122334455</span></td>
+                    <td data-label="Trade">Plumbing</td>
+                    <td data-label="Radius">5 km — Jabi</td>
+                    <td data-label="ID Document">NIN Slip</td>
+                    <td data-label="Submitted" class="mono">04 Oct 2026, 14:44</td>
+                    <td data-label="Status"><span class="pill pill--green">Approved</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-ghost btn-xs" type="button" data-kyc-open="KYC-2035">View</button>
+                    </td>
+                  </tr>
+
+                  <!-- rejected -->
+                  <tr data-kyc-row data-kyc-id="KYC-2034" data-status="rejected" hidden>
+                    <td data-label="Provider"><strong>Kelechi Umeh</strong><span class="sub">KYC-2034 · 09066554433</span></td>
+                    <td data-label="Trade">Electrical</td>
+                    <td data-label="Radius">5 km — Nyanya</td>
+                    <td data-label="ID Document">NIN Slip</td>
+                    <td data-label="Submitted" class="mono">03 Oct 2026, 17:30</td>
+                    <td data-label="Status"><span class="pill pill--red">Rejected</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-ghost btn-xs" type="button" data-kyc-open="KYC-2034">View</button>
+                    </td>
+                  </tr>
+                  <tr data-kyc-row data-kyc-id="KYC-2033" data-status="rejected" hidden>
+                    <td data-label="Provider"><strong>Segun Alabi</strong><span class="sub">KYC-2033 · 07044556677</span></td>
+                    <td data-label="Trade">Carpentry</td>
+                    <td data-label="Radius">6 km — Lugbe</td>
+                    <td data-label="ID Document">Voter’s Card</td>
+                    <td data-label="Submitted" class="mono">03 Oct 2026, 10:15</td>
+                    <td data-label="Status"><span class="pill pill--red">Rejected</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-ghost btn-xs" type="button" data-kyc-open="KYC-2033">View</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="empty-state" data-kyc-empty hidden>
+              <p class="empty-state__title">Queue is clear</p>
+              <p class="empty-state__text">No applications with this status right now.</p>
+            </div>
+            <div class="card__foot">
+              <span>Showing <strong data-kyc-showing>4</strong> of <strong data-kyc-total>14</strong> pending applications</span>
+              <button class="btn btn-ghost btn-xs" type="button" data-load-more>Load more</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= MODULE 3 · DISPUTE & ESCALATION DESK ================= -->
+        <section class="admin-panel" id="admin-disputes" data-panel="disputes" aria-labelledby="disputes-title" tabindex="-1" hidden>
+          <div class="panel-head">
+            <div>
+              <p class="crumb"><span>Operations</span> / Disputes</p>
+              <h2 id="disputes-title">Dispute &amp; Escalation Desk</h2>
+              <p class="panel-head__sub">Customer vs. provider conflicts — review the timeline, chat and escrow before overriding funds.</p>
+            </div>
+            <div class="panel-head__actions">
+              <span class="meta-chip meta-chip--red"><strong id="critical-count">3</strong> critical escalations</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table class="dt" id="dispute-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Incident ID</th>
+                    <th scope="col">Service</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Provider</th>
+                    <th scope="col">Issue Type</th>
+                    <th scope="col">Escrow</th>
+                    <th scope="col">Status</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr data-dispute-row data-dispute-id="DSP-1043" data-status="escalated">
+                    <td data-label="Incident"><strong class="mono">DSP-1043</strong><span class="sub">LP-4821 · Booking 06 Oct</span></td>
+                    <td data-label="Service">Appliance Repair</td>
+                    <td data-label="Customer">Chidi Nwosu</td>
+                    <td data-label="Provider">Musa Bello</td>
+                    <td data-label="Issue"><span class="pill pill--red">Property Damage</span></td>
+                    <td data-label="Escrow" class="mono">₦24,000</td>
+                    <td data-label="Status"><span class="pill pill--red">Escalated</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-primary btn-xs" type="button" data-dispute-open="DSP-1043">Open case</button>
+                    </td>
+                  </tr>
+                  <tr data-dispute-row data-dispute-id="DSP-1042" data-status="escalated">
+                    <td data-label="Incident"><strong class="mono">DSP-1042</strong><span class="sub">LP-4809 · Booking 06 Oct</span></td>
+                    <td data-label="Service">Plumbing</td>
+                    <td data-label="Customer">Amina Yusuf</td>
+                    <td data-label="Provider">Tunde Bakare</td>
+                    <td data-label="Issue"><span class="pill pill--amber">Unfinished Work</span></td>
+                    <td data-label="Escrow" class="mono">₦15,500</td>
+                    <td data-label="Status"><span class="pill pill--red">Escalated</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-primary btn-xs" type="button" data-dispute-open="DSP-1042">Open case</button>
+                    </td>
+                  </tr>
+                  <tr data-dispute-row data-dispute-id="DSP-1041" data-status="escalated">
+                    <td data-label="Incident"><strong class="mono">DSP-1041</strong><span class="sub">LP-4796 · Booking 05 Oct</span></td>
+                    <td data-label="Service">Carpentry</td>
+                    <td data-label="Customer">Bola Martins</td>
+                    <td data-label="Provider">Kelechi Umeh</td>
+                    <td data-label="Issue"><span class="pill pill--red">No-Show</span></td>
+                    <td data-label="Escrow" class="mono">₦9,000</td>
+                    <td data-label="Status"><span class="pill pill--red">Escalated</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-primary btn-xs" type="button" data-dispute-open="DSP-1041">Open case</button>
+                    </td>
+                  </tr>
+                  <tr data-dispute-row data-dispute-id="DSP-1040" data-status="review">
+                    <td data-label="Incident"><strong class="mono">DSP-1040</strong><span class="sub">LP-4782 · Booking 05 Oct</span></td>
+                    <td data-label="Service">Cleaning</td>
+                    <td data-label="Customer">Zainab Aliyu</td>
+                    <td data-label="Provider">Aisha Mohammed</td>
+                    <td data-label="Issue"><span class="pill pill--amber">Non-Payment</span></td>
+                    <td data-label="Escrow" class="mono">₦12,000</td>
+                    <td data-label="Status"><span class="pill pill--amber">Under Review</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-primary btn-xs" type="button" data-dispute-open="DSP-1040">Open case</button>
+                    </td>
+                  </tr>
+                  <tr data-dispute-row data-dispute-id="DSP-1039" data-status="review">
+                    <td data-label="Incident"><strong class="mono">DSP-1039</strong><span class="sub">LP-4771 · Booking 04 Oct</span></td>
+                    <td data-label="Service">Electrical</td>
+                    <td data-label="Customer">Ifeanyi Duru</td>
+                    <td data-label="Provider">Grace Adeyemi</td>
+                    <td data-label="Issue"><span class="pill pill--amber">Unfinished Work</span></td>
+                    <td data-label="Escrow" class="mono">₦21,500</td>
+                    <td data-label="Status"><span class="pill pill--amber">Under Review</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-primary btn-xs" type="button" data-dispute-open="DSP-1039">Open case</button>
+                    </td>
+                  </tr>
+                  <tr data-dispute-row data-dispute-id="DSP-1038" data-status="resolved">
+                    <td data-label="Incident"><strong class="mono">DSP-1038</strong><span class="sub">LP-4754 · Booking 04 Oct</span></td>
+                    <td data-label="Service">Painting</td>
+                    <td data-label="Customer">Sarah Danjuma</td>
+                    <td data-label="Provider">Ngozi Eze</td>
+                    <td data-label="Issue"><span class="pill pill--red">Property Damage</span></td>
+                    <td data-label="Escrow" class="mono">₦18,500</td>
+                    <td data-label="Status"><span class="pill pill--green">Resolved</span></td>
+                    <td class="dt__actions">
+                      <button class="btn btn-ghost btn-xs" type="button" data-dispute-open="DSP-1038">View</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="empty-state" data-dispute-empty hidden>
+              <p class="empty-state__title">Desk is clear</p>
+              <p class="empty-state__text">No incidents with this status right now.</p>
+            </div>
+          </div>
+
+          <p class="foot-note">Escrow overrides are irreversible after settlement. Every action on this page is written to the audit log with your admin ID.</p>
+        </section>
+
+        <!-- ================= MODULE 4 · ZONE & GEO-FENCE ================= -->
+        <section class="admin-panel" id="admin-zones" data-panel="zones" aria-labelledby="zones-title" tabindex="-1" hidden>
+          <div class="panel-head">
+            <div>
+              <p class="crumb"><span>Operations</span> / Geo-fences</p>
+              <h2 id="zones-title">Zone &amp; Geo-Fence Management</h2>
+              <p class="panel-head__sub">Control where LocalPros operates — supply, demand and zone status.</p>
+            </div>
+            <div class="panel-head__actions">
+              <button class="btn btn-primary btn-sm" type="button" data-zone-add>+ Add New Zone / Pincode</button>
+            </div>
+          </div>
+
+          <div class="split-grid split-grid--zones">
+            <div class="card">
+              <div class="table-wrap">
+                <table class="dt" id="zone-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Zone</th>
+                      <th scope="col">Active Providers</th>
+                      <th scope="col">Demand Level</th>
+                      <th scope="col">Radius</th>
+                      <th scope="col">Zone Status</th>
+                      <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr data-zone-row data-zone="Wuse Zone 2">
+                      <td data-label="Zone"><strong>Wuse Zone 2</strong><span class="sub">FCT · pincodes 904101</span></td>
+                      <td data-label="Providers">64</td>
+                      <td data-label="Demand"><span class="pill pill--red">High</span></td>
+                      <td data-label="Radius" class="mono"><span data-zone-radius>5</span> km</td>
+                      <td data-label="Status">
+                        <button class="switch is-on" type="button" role="switch" aria-checked="true" data-zone-toggle>
+                          <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+                          <span class="switch__text">Active</span>
+                        </button>
+                      </td>
+                      <td class="dt__actions">
+                        <button class="btn btn-ghost btn-xs" type="button" data-zone-expand>+ Radius</button>
+                      </td>
+                    </tr>
+                    <tr data-zone-row data-zone="Maitama">
+                      <td data-label="Zone"><strong>Maitama</strong><span class="sub">FCT · pincodes 910102</span></td>
+                      <td data-label="Providers">38</td>
+                      <td data-label="Demand"><span class="pill pill--green">Moderate</span></td>
+                      <td data-label="Radius" class="mono"><span data-zone-radius>7</span> km</td>
+                      <td data-label="Status">
+                        <button class="switch is-on" type="button" role="switch" aria-checked="true" data-zone-toggle>
+                          <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+                          <span class="switch__text">Active</span>
+                        </button>
+                      </td>
+                      <td class="dt__actions">
+                        <button class="btn btn-ghost btn-xs" type="button" data-zone-expand>+ Radius</button>
+                      </td>
+                    </tr>
+                    <tr data-zone-row data-zone="Garki">
+                      <td data-label="Zone"><strong>Garki</strong><span class="sub">FCT · pincodes 900102</span></td>
+                      <td data-label="Providers">51</td>
+                      <td data-label="Demand"><span class="pill pill--amber">Moderate</span></td>
+                      <td data-label="Radius" class="mono"><span data-zone-radius>6</span> km</td>
+                      <td data-label="Status">
+                        <button class="switch is-on" type="button" role="switch" aria-checked="true" data-zone-toggle>
+                          <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+                          <span class="switch__text">Active</span>
+                        </button>
+                      </td>
+                      <td class="dt__actions">
+                        <button class="btn btn-ghost btn-xs" type="button" data-zone-expand>+ Radius</button>
+                      </td>
+                    </tr>
+                    <tr data-zone-row data-zone="Gwarinpa">
+                      <td data-label="Zone"><strong>Gwarinpa</strong><span class="sub">FCT · pincodes 901101</span></td>
+                      <td data-label="Providers">22</td>
+                      <td data-label="Demand"><span class="pill pill--red">Supply Deficit</span></td>
+                      <td data-label="Radius" class="mono"><span data-zone-radius>9</span> km</td>
+                      <td data-label="Status">
+                        <button class="switch is-on" type="button" role="switch" aria-checked="true" data-zone-toggle>
+                          <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+                          <span class="switch__text">Active</span>
+                        </button>
+                      </td>
+                      <td class="dt__actions">
+                        <button class="btn btn-ghost btn-xs" type="button" data-zone-expand>+ Radius</button>
+                      </td>
+                    </tr>
+                    <tr data-zone-row data-zone="Nyanya">
+                      <td data-label="Zone"><strong>Nyanya</strong><span class="sub">FCT · pincodes 900103</span></td>
+                      <td data-label="Providers">11</td>
+                      <td data-label="Demand"><span class="pill pill--amber">Moderate</span></td>
+                      <td data-label="Radius" class="mono"><span data-zone-radius>4</span> km</td>
+                      <td data-label="Status">
+                        <button class="switch" type="button" role="switch" aria-checked="false" data-zone-toggle>
+                          <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+                          <span class="switch__text">Paused</span>
+                        </button>
+                      </td>
+                      <td class="dt__actions">
+                        <button class="btn btn-ghost btn-xs" type="button" data-zone-expand>+ Radius</button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card__head">
+                <h3>Zone demand snapshot</h3>
+                <span class="card__hint">Last 24h</span>
+              </div>
+              <ul class="bars" id="zone-bars">
+                <li><span class="bars__label">Wuse Zone 2</span><span class="bars__track"><span class="bars__fill" style="width: 92%"></span></span><span class="bars__val">92%</span></li>
+                <li><span class="bars__label">Garki</span><span class="bars__track"><span class="bars__fill" style="width: 74%"></span></span><span class="bars__val">74%</span></li>
+                <li><span class="bars__label">Gwarinpa</span><span class="bars__track"><span class="bars__fill bars__fill--amber" style="width: 61%"></span></span><span class="bars__val">61%</span></li>
+                <li><span class="bars__label">Maitama</span><span class="bars__track"><span class="bars__fill" style="width: 48%"></span></span><span class="bars__val">48%</span></li>
+                <li><span class="bars__label">Nyanya</span><span class="bars__track"><span class="bars__fill bars__fill--muted" style="width: 22%"></span></span><span class="bars__val">22%</span></li>
+              </ul>
+              <div class="notice notice--amber">
+                <strong>Supply deficit — Gwarinpa</strong>
+                <p>Request volume exceeds available pros by 38%. Consider pausing paid promotion or expanding the fence radius.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= COMMISSION & PAYOUT CONTROLS ================= -->
+        <section class="admin-panel" id="admin-payouts" data-panel="payouts" aria-labelledby="payouts-title" tabindex="-1" hidden>
+          <div class="panel-head">
+            <div>
+              <p class="crumb"><span>Configuration</span> / Payouts</p>
+              <h2 id="payouts-title">Commission &amp; Payout Controls</h2>
+              <p class="panel-head__sub">Set the platform commission and release escrowed earnings to providers.</p>
+            </div>
+            <div class="panel-head__actions">
+              <span class="meta-chip">Settlement window <strong>T+1</strong></span>
+            </div>
+          </div>
+
+          <div class="kpi-grid kpi-grid--3">
+            <article class="kpi">
+              <div class="kpi__top"><span class="kpi__label">Held in Escrow</span></div>
+              <p class="kpi__value">₦1,284,500</p>
+              <div class="kpi__foot"><span class="kpi__hint">Across 73 active jobs</span></div>
+            </article>
+            <article class="kpi">
+              <div class="kpi__top"><span class="kpi__label">Pending Provider Payouts</span></div>
+              <p class="kpi__value" id="payout-pending-total">₦462,000</p>
+              <div class="kpi__foot"><span class="delta delta--flat" id="payout-pending-count">6 batches</span><span class="kpi__hint">due by 08 Oct</span></div>
+            </article>
+            <article class="kpi">
+              <div class="kpi__top"><span class="kpi__label">Released Today</span></div>
+              <p class="kpi__value" id="payout-released-total">₦0</p>
+              <div class="kpi__foot"><span class="delta delta--up">On schedule</span><span class="kpi__hint">auto-run 23:00 WAT</span></div>
+            </article>
+          </div>
+
+          <div class="split-grid">
+            <div class="card">
+              <div class="card__head">
+                <h3>Payout batches</h3>
+                <span class="card__hint">Manual override available</span>
+              </div>
+              <div class="table-wrap">
+                <table class="dt" id="payout-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Provider</th>
+                      <th scope="col">Jobs</th>
+                      <th scope="col">Gross</th>
+                      <th scope="col">Commission</th>
+                      <th scope="col">Net Payout</th>
+                      <th scope="col">Status</th>
+                      <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr data-payout-row data-amount="128500">
+                      <td data-label="Provider"><strong>Musa Bello</strong><span class="sub">KFC-8821 · Wuse Zone 1</span></td>
+                      <td data-label="Jobs">14</td>
+                      <td data-label="Gross" class="mono">₦135,000</td>
+                      <td data-label="Commission" class="mono">₦6,500</td>
+                      <td data-label="Net" class="mono"><strong>₦128,500</strong></td>
+                      <td data-label="Status"><span class="pill pill--amber">Pending</span></td>
+                      <td class="dt__actions"><button class="btn btn-primary btn-xs" type="button" data-payout-release>Release</button></td>
+                    </tr>
+                    <tr data-payout-row data-amount="96000">
+                      <td data-label="Provider"><strong>Ngozi Eze</strong><span class="sub">KFC-8790 · Asokoro</span></td>
+                      <td data-label="Jobs">11</td>
+                      <td data-label="Gross" class="mono">₦101,000</td>
+                      <td data-label="Commission" class="mono">₦5,000</td>
+                      <td data-label="Net" class="mono"><strong>₦96,000</strong></td>
+                      <td data-label="Status"><span class="pill pill--amber">Pending</span></td>
+                      <td class="dt__actions"><button class="btn btn-primary btn-xs" type="button" data-payout-release>Release</button></td>
+                    </tr>
+                    <tr data-payout-row data-amount="74500">
+                      <td data-label="Provider"><strong>Tunde Bakare</strong><span class="sub">KFC-8744 · Jabi</span></td>
+                      <td data-label="Jobs">9</td>
+                      <td data-label="Gross" class="mono">₦78,500</td>
+                      <td data-label="Commission" class="mono">₦4,000</td>
+                      <td data-label="Net" class="mono"><strong>₦74,500</strong></td>
+                      <td data-label="Status"><span class="pill pill--amber">Pending</span></td>
+                      <td class="dt__actions"><button class="btn btn-primary btn-xs" type="button" data-payout-release>Release</button></td>
+                    </tr>
+                    <tr data-payout-row data-amount="62000">
+                      <td data-label="Provider"><strong>Grace Adeyemi</strong><span class="sub">KFC-8712 · Maitama</span></td>
+                      <td data-label="Jobs">8</td>
+                      <td data-label="Gross" class="mono">₦65,500</td>
+                      <td data-label="Commission" class="mono">₦3,500</td>
+                      <td data-label="Net" class="mono"><strong>₦62,000</strong></td>
+                      <td data-label="Status"><span class="pill pill--amber">Pending</span></td>
+                      <td class="dt__actions"><button class="btn btn-primary btn-xs" type="button" data-payout-release>Release</button></td>
+                    </tr>
+                    <tr data-payout-row data-amount="58000">
+                      <td data-label="Provider"><strong>Ibrahim Sule</strong><span class="sub">KFC-8698 · Wuse Zone 2</span></td>
+                      <td data-label="Jobs">7</td>
+                      <td data-label="Gross" class="mono">₦61,000</td>
+                      <td data-label="Commission" class="mono">₦3,000</td>
+                      <td data-label="Net" class="mono"><strong>₦58,000</strong></td>
+                      <td data-label="Status"><span class="pill pill--amber">Pending</span></td>
+                      <td class="dt__actions"><button class="btn btn-primary btn-xs" type="button" data-payout-release>Release</button></td>
+                    </tr>
+                    <tr data-payout-row data-amount="43000">
+                      <td data-label="Provider"><strong>Aisha Mohammed</strong><span class="sub">KFC-8655 · Garki</span></td>
+                      <td data-label="Jobs">5</td>
+                      <td data-label="Gross" class="mono">₦45,000</td>
+                      <td data-label="Commission" class="mono">₦2,000</td>
+                      <td data-label="Net" class="mono"><strong>₦43,000</strong></td>
+                      <td data-label="Status"><span class="pill pill--amber">Pending</span></td>
+                      <td class="dt__actions"><button class="btn btn-primary btn-xs" type="button" data-payout-release>Release</button></td>
+                    </tr>
+                    <tr data-payout-row data-amount="0" data-payout-status="released" hidden>
+                      <td data-label="Provider"><strong>Emeka Obi</strong><span class="sub">KFC-8601 · Gwarinpa</span></td>
+                      <td data-label="Jobs">12</td>
+                      <td data-label="Gross" class="mono">₦68,000</td>
+                      <td data-label="Commission" class="mono">₦3,500</td>
+                      <td data-label="Net" class="mono"><strong>₦64,500</strong></td>
+                      <td data-label="Status"><span class="pill pill--green">Released</span></td>
+                      <td class="dt__actions"><span class="muted-text">Settled</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card card--form">
+              <div class="card__head">
+                <h3>Commission rate</h3>
+                <span class="card__hint">Applies to new jobs</span>
+              </div>
+              <form id="commission-form">
+                <div class="field">
+                  <label class="field__label" for="commission-rate">Platform commission (%)</label>
+                  <div class="rate-input">
+                    <input class="input" id="commission-rate" name="rate" type="number" min="0" max="30" step="0.5" value="5" required>
+                    <span class="rate-input__suffix" aria-hidden="true">%</span>
+                  </div>
+                  <p class="field__hint">Current rate: <strong id="commission-current">5%</strong> · example on ₦100,000 job → provider keeps <span id="commission-example" class="mono">₦95,000</span></p>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="payout-day">Automatic payout day</label>
+                  <select class="input" id="payout-day" name="payout-day">
+                    <option>Every day (T+1)</option>
+                    <option selected>Monday, Wednesday, Friday</option>
+                    <option>Every Monday</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field__label" for="min-payout">Minimum payout threshold (₦)</label>
+                  <input class="input" id="min-payout" name="min-payout" type="number" min="0" step="500" value="5000">
+                </div>
+                <button class="btn btn-primary" type="submit">Save commission settings</button>
+              </form>
+
+              <div class="notice">
+                <strong>Escrow health</strong>
+                <p>All escrow balances reconcile with the settlement partner. Last audit: today, 06:00 WAT.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= SYSTEM SETTINGS ================= -->
+        <section class="admin-panel" id="admin-settings" data-panel="settings" aria-labelledby="settings-title" tabindex="-1" hidden>
+          <div class="panel-head">
+            <div>
+              <p class="crumb"><span>Configuration</span> / Settings</p>
+              <h2 id="settings-title">System Settings</h2>
+              <p class="panel-head__sub">Platform-wide switches — changes are audit-logged immediately.</p>
+            </div>
+          </div>
+
+          <form class="split-grid" id="settings-form">
+            <div class="card">
+              <div class="card__head"><h3>Operations</h3></div>
+              <ul class="setting-list">
+                <li>
+                  <div><strong>Maintenance mode</strong><span>Block customer &amp; provider app traffic (admins stay online).</span></div>
+                  <button class="switch" type="button" role="switch" aria-checked="false" data-setting-toggle="Maintenance mode">
+                    <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+                    <span class="switch__text">Off</span>
+                  </button>
+                </li>
+                <li>
+                  <div><strong>Pause new signups</strong><span>Stop new customers and pros from registering.</span></div>
+                  <button class="switch" type="button" role="switch" aria-checked="false" data-setting-toggle="Pause new signups">
+                    <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+                    <span class="switch__text">Off</span>
+                  </button>
+                </li>
+                <li>
+                  <div><strong>Emergency booking freeze</strong><span>Prevent new bookings but allow active jobs to finish.</span></div>
+                  <button class="switch" type="button" role="switch" aria-checked="false" data-setting-toggle="Emergency booking freeze">
+                    <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+                    <span class="switch__text">Off</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <div class="card__head"><h3>Security &amp; trust</h3></div>
+              <ul class="setting-list">
+                <li>
+                  <div><strong>Require 2FA for providers</strong><span>Providers must confirm login with SMS authenticator.</span></div>
+                  <button class="switch is-on" type="button" role="switch" aria-checked="true" data-setting-toggle="Require 2FA for providers">
+                    <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+                    <span class="switch__text">On</span>
+                  </button>
+                </li>
+                <li>
+                  <div><strong>Auto-flag disputed chats</strong><span>Route flagged messages to the escalation desk.</span></div>
+                  <button class="switch is-on" type="button" role="switch" aria-checked="true" data-setting-toggle="Auto-flag disputed chats">
+                    <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+                    <span class="switch__text">On</span>
+                  </button>
+                </li>
+                <li>
+                  <div><strong>Lock escrow above ₦100,000</strong><span>Super admin approval required for large overrides.</span></div>
+                  <button class="switch is-on" type="button" role="switch" aria-checked="true" data-setting-toggle="Lock escrow above 100000">
+                    <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+                    <span class="switch__text">On</span>
+                  </button>
+                </li>
+              </ul>
+              <div class="card__foot card__foot--end">
+                <button class="btn btn-primary btn-sm" type="submit">Save settings</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- ================= AUDIT LOG ================= -->
+        <section class="admin-panel" id="admin-audit" data-panel="audit" aria-labelledby="audit-title" tabindex="-1" hidden>
+          <div class="panel-head">
+            <div>
+              <p class="crumb"><span>Configuration</span> / Audit</p>
+              <h2 id="audit-title">Audit Logs</h2>
+              <p class="panel-head__sub">Immutable record of privileged actions taken in this session.</p>
+            </div>
+            <div class="panel-head__actions">
+              <button class="btn btn-ghost btn-sm" type="button" data-export>Export CSV</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table class="dt" id="audit-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Timestamp</th>
+                    <th scope="col">Admin</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">Target</th>
+                    <th scope="col">Source IP</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-rows">
+                  <tr>
+                    <td class="mono">2026-10-07 12:41:08</td>
+                    <td>Adaeze Okonkwo</td>
+                    <td>Approved KYC application</td>
+                    <td class="mono">KYC-2041</td>
+                    <td class="mono">102.89.34.11</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">2026-10-07 12:37:55</td>
+                    <td>System</td>
+                    <td>Released escrow payout</td>
+                    <td class="mono">LP-4821</td>
+                    <td class="mono">10.0.4.21</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">2026-10-07 12:31:19</td>
+                    <td>Chidi Nwosu</td>
+                    <td>Escalated dispute</td>
+                    <td class="mono">DSP-1043</td>
+                    <td class="mono">197.210.8.44</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">2026-10-07 12:22:40</td>
+                    <td>Adaeze Okonkwo</td>
+                    <td>Updated zone radius</td>
+                    <td>Maitama → 7 km</td>
+                    <td class="mono">102.89.34.11</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       KYC VERIFICATION MODAL — document inspector + actions
+  ============================================================ -->
+  <div class="modal" id="kyc-modal" role="dialog" aria-modal="true" aria-labelledby="kyc-modal-title" hidden>
+    <div class="modal__backdrop" data-modal-close></div>
+    <div class="modal__panel modal__panel--wide">
+      <header class="modal__head">
+        <div>
+          <p class="modal__eyebrow">Verification review · <span id="kyc-modal-id" class="mono">KYC-0000</span></p>
+          <h2 id="kyc-modal-title">Provider name</h2>
+          <p class="modal__sub"><span id="kyc-modal-trade">Trade</span> · <span id="kyc-modal-radius">Radius</span> · submitted <span id="kyc-modal-date">date</span></p>
+        </div>
+        <button class="modal__close" type="button" data-modal-close aria-label="Close verification review">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="modal__body">
+        <div class="inspect-grid">
+          <!-- Document inspector -->
+          <div class="inspect">
+            <h3 class="inspect__title">Document inspector</h3>
+            <div class="inspect__docs" id="kyc-docs">
+              <figure class="doc">
+                <div class="doc__page doc__page--id" role="img" aria-label="Government ID preview">
+                  <div class="doc__badge">NIN</div>
+                  <span class="doc__photo" aria-hidden="true"></span>
+                  <span class="doc__lines" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                  <span class="doc__num" id="kyc-doc-idnum">00000000000</span>
+                </div>
+                <figcaption>Government ID · <span id="kyc-doc-idlabel">NIN Slip</span></figcaption>
+              </figure>
+              <figure class="doc">
+                <div class="doc__page doc__page--cert" role="img" aria-label="Trade certificate preview">
+                  <div class="doc__badge doc__badge--cert">CERT</div>
+                  <span class="doc__seal" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="6"/><path d="m8.5 15.5-1 5.5 4.5-2.4 4.5 2.4-1-5.5"/></svg>
+                  </span>
+                  <span class="doc__lines" aria-hidden="true"><i></i><i></i><i></i></span>
+                </div>
+                <figcaption>Trade Certificate · <span id="kyc-doc-certlabel">Plumbing Level II</span></figcaption>
+              </figure>
+            </div>
+            <div class="inspect__bar">
+              <span>High-res previews · auto-redacted</span>
+              <span class="inspect__zoom" aria-hidden="true">Pinch / scroll to zoom</span>
+            </div>
+          </div>
+
+          <!-- Extracted details -->
+          <div class="extract">
+            <h3 class="extract__title">Extracted document details</h3>
+            <dl class="extract__list">
+              <div><dt>ID Number</dt><dd class="mono" id="ext-idnum">—</dd></div>
+              <div><dt>Expiry Date</dt><dd class="mono" id="ext-expiry">—</dd></div>
+              <div><dt>Date of Birth</dt><dd class="mono" id="ext-dob">—</dd></div>
+              <div><dt>Issuing State</dt><dd id="ext-state">—</dd></div>
+              <div>
+                <dt>Name Match vs Profile</dt>
+                <dd><span class="pill" id="ext-match">—</span></dd>
+              </div>
+              <div>
+                <dt>NIN Liveness Check</dt>
+                <dd><span class="pill" id="ext-liveness">—</span></dd>
+              </div>
+            </dl>
+
+            <div class="score">
+              <div class="score__row"><span>Document authenticity</span><strong id="score-auth">—</strong></div>
+              <div class="meter" aria-hidden="true"><span class="meter__fill" id="score-auth-bar"></span></div>
+              <div class="score__row"><span>Face match (selfie ↔ ID)</span><strong id="score-face">—</strong></div>
+              <div class="meter" aria-hidden="true"><span class="meter__fill" id="score-face-bar"></span></div>
+            </div>
+
+            <!-- Rejection / re-upload reason panels -->
+            <div class="reason-box" id="kyc-reupload-box" hidden>
+              <label class="field__label" for="kyc-reupload-reason">Reason for document re-upload <span class="req">*</span></label>
+              <select class="input" id="kyc-reupload-reason" required>
+                <option value="">Select a reason…</option>
+                <option>Photo is blurry / cropped</option>
+                <option>Document expired</option>
+                <option>Name mismatch with profile</option>
+                <option>Trade certificate missing stamp</option>
+                <option>Wrong document type submitted</option>
+              </select>
+              <p class="field__error" id="kyc-reupload-error" hidden>Select a reason before sending.</p>
+            </div>
+            <div class="reason-box" id="kyc-reject-box" hidden>
+              <label class="field__label" for="kyc-reject-note">Rejection reason note <span class="req">*</span></label>
+              <textarea class="input input--area" id="kyc-reject-note" rows="3" placeholder="Explain why the application is being rejected — this is emailed to the applicant." required></textarea>
+              <p class="field__error" id="kyc-reject-error" hidden>A reason note is required to reject an application.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="modal__foot">
+        <div class="modal__foot-meta" id="kyc-foot-meta">Reviewing as <strong>Adaeze Okonkwo</strong> · action will be audit-logged</div>
+        <div class="modal__foot-actions">
+          <button class="btn btn-danger" type="button" data-kyc-action="reject">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="margin-right:6px;vertical-align:-2px"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            Reject Application
+          </button>
+          <button class="btn btn-warning" type="button" data-kyc-action="reupload">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px;vertical-align:-2px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v13"/></svg>
+            Request Document Re-upload
+          </button>
+          <button class="btn btn-success" type="button" data-kyc-action="approve">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px;vertical-align:-2px"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+            Approve &amp; Grant Verified Badge
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       DISPUTE RESOLUTION DRAWER
+  ============================================================ -->
+  <div class="drawer" id="dispute-drawer" role="dialog" aria-modal="true" aria-labelledby="dispute-drawer-title" hidden>
+    <div class="drawer__backdrop" data-drawer-close></div>
+    <div class="drawer__panel">
+      <header class="drawer__head">
+        <div>
+          <p class="modal__eyebrow">Incident · <span id="dsp-id" class="mono">DSP-0000</span></p>
+          <h2 id="dispute-drawer-title">Case</h2>
+          <p class="modal__sub" id="dsp-sub">—</p>
+        </div>
+        <button class="modal__close" type="button" data-drawer-close aria-label="Close dispute case">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="drawer__body">
+        <section class="dsp-block">
+          <h3 class="dsp-block__title">Job history timeline</h3>
+          <ol class="timeline" id="dsp-timeline"></ol>
+        </section>
+
+        <section class="dsp-block">
+          <h3 class="dsp-block__title">In-app chat transcript <span class="dsp-block__hint">customer ↔ provider</span></h3>
+          <div class="chat" id="dsp-chat"></div>
+        </section>
+
+        <section class="dsp-block">
+          <h3 class="dsp-block__title">Escrow position</h3>
+          <dl class="escrow">
+            <div><dt>Escrow amount</dt><dd class="mono" id="dsp-escrow">₦0</dd></div>
+            <div><dt>Platform fee (5%)</dt><dd class="mono" id="dsp-fee">₦0</dd></div>
+            <div><dt>Current state</dt><dd><span class="pill pill--amber" id="dsp-escrow-state">Held in escrow</span></dd></div>
+          </dl>
+        </section>
+
+        <section class="dsp-block dsp-block--action">
+          <h3 class="dsp-block__title">Resolution note <span class="req">*</span></h3>
+          <textarea class="input input--area" id="dsp-note" rows="3" aria-label="Resolution note (mandatory)" placeholder="Mandatory: explain the rationale for the financial decision…" aria-describedby="dsp-note-hint"></textarea>
+          <p class="field__hint" id="dsp-note-hint">Required before any escrow override — minimum 10 characters.</p>
+          <p class="field__error" id="dsp-note-error" hidden>Enter a resolution note (at least 10 characters) before overriding escrow.</p>
+
+          <div class="escrow-actions">
+            <button class="btn btn-danger btn-block" type="button" data-escrow="refund">Issue 100% Full Refund to Customer</button>
+            <button class="btn btn-success btn-block" type="button" data-escrow="release">Release Payout to Provider</button>
+            <button class="btn btn-warning btn-block" type="button" data-escrow="split">Partial Split (Custom Amount Adjustment)</button>
+          </div>
+          <div class="split-box" id="split-box" hidden>
+            <label class="field__label" for="split-amount">Refund amount to customer (₦) <span class="req">*</span></label>
+            <div class="rate-input">
+              <input class="input" id="split-amount" type="number" min="0" step="100" placeholder="e.g. 12000">
+              <span class="rate-input__suffix" aria-hidden="true">₦</span>
+            </div>
+            <p class="field__hint">Remainder is released to the provider. Escrow: <strong id="split-escrow-ref" class="mono">—</strong></p>
+            <p class="field__error" id="split-error" hidden>Enter an amount between 1 and the escrow balance.</p>
+            <button class="btn btn-warning" type="button" data-escrow="split-confirm">Confirm custom split</button>
+          </div>
+        </section>
+      </div>
+
+      <footer class="drawer__foot">
+        <span id="dsp-status-line">Status: <span class="pill pill--red" id="dsp-status-pill">Escalated</span></span>
+        <span class="drawer__foot-meta">Super admin override · audit-logged</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       ADD ZONE MODAL
+  ============================================================ -->
+  <div class="modal" id="zone-modal" role="dialog" aria-modal="true" aria-labelledby="zone-modal-title" hidden>
+    <div class="modal__backdrop" data-zone-close></div>
+    <div class="modal__panel modal__panel--sm">
+      <header class="modal__head">
+        <div>
+          <p class="modal__eyebrow">Geo-fence</p>
+          <h2 id="zone-modal-title">Add new zone / pincode</h2>
+        </div>
+        <button class="modal__close" type="button" data-zone-close aria-label="Close add zone dialog">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <form id="zone-form">
+        <div class="modal__body">
+          <div class="field">
+            <label class="field__label" for="zone-name">Zone name <span class="req">*</span></label>
+            <input class="input" id="zone-name" type="text" placeholder="e.g. Lokogoma" required>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label class="field__label" for="zone-pincode">Pincode(s) <span class="req">*</span></label>
+              <input class="input" id="zone-pincode" type="text" placeholder="e.g. 901104" required>
+            </div>
+            <div class="field">
+              <label class="field__label" for="zone-radius">Radius (km)</label>
+              <input class="input" id="zone-radius" type="number" min="1" max="30" value="5">
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="zone-demand">Initial demand level</label>
+            <select class="input" id="zone-demand">
+              <option>Moderate</option>
+              <option>High</option>
+              <option>Supply Deficit</option>
+            </select>
+          </div>
+          <p class="field__error" id="zone-form-error" hidden>Zone name and pincode are required.</p>
+        </div>
+        <footer class="modal__foot modal__foot--end">
+          <button class="btn btn-ghost" type="button" data-zone-close>Cancel</button>
+          <button class="btn btn-primary" type="submit">Activate zone</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/js/core.js" defer></script>
+  <script src="/js/admin.js" defer></script>
+</body>
+</html>

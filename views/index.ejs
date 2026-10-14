@@ -1,0 +1,753 @@
+<%
+  /* ------------------------------------------------------------------ *
+   * views/index.ejs — public landing page
+   * Locals (optional): title, metaDescription
+   * ------------------------------------------------------------------ */
+  const docTitle =
+    typeof title !== "undefined"
+      ? title
+      : "LocalPros — Reliable Local Experts, Right in Your Neighborhood";
+  const docDescription =
+    typeof metaDescription !== "undefined"
+      ? metaDescription
+      : "LocalPros connects you with vetted plumbers, electricians, cleaners and technicians in your neighborhood. Book a trusted local pro in minutes.";
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="<%= docDescription %>">
+  <meta name="theme-color" content="#0f172a">
+  <title><%= docTitle %></title>
+
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- ============================= HEADER / STICKY NAV ============================= -->
+  <header class="site-header" id="site-header">
+    <div class="container nav">
+      <a class="brand" href="#top" aria-label="LocalPros home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
+            <circle cx="12" cy="10" r="2.6"/>
+          </svg>
+        </span>
+        <span class="brand__name">Local<span class="brand__name-accent">Pros</span></span>
+      </a>
+
+      <!-- Location pill badge: opens the location selector modal -->
+      <button class="location-pill" id="location-pill" type="button" aria-haspopup="dialog" aria-controls="location-modal">
+        <svg class="location-pill__icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
+          <circle cx="12" cy="10" r="2.6"/>
+        </svg>
+        <span class="location-pill__label" id="location-label">Wuse Zone 2, Abuja</span>
+        <svg class="location-pill__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6"/>
+        </svg>
+        <span class="sr-only">Change location</span>
+      </button>
+
+      <!-- Primary navigation (collapses into a drawer on mobile).
+           Links mirror the footer's Company column so bar and footer agree. -->
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a class="nav-links__item" href="#categories">Services</a>
+        <a class="nav-links__item" href="#how-it-works">How It Works</a>
+        <% if (!isProvider) { %>
+        <a class="nav-links__item" href="#become-provider">Become a Provider</a>
+        <% } %>
+        <a class="nav-links__item" href="#proof">Reviews</a>
+        <a class="nav-links__item" href="#">Help Center</a>
+        <div class="nav-links__cta">
+          <%- include('partials/account-menu', { menuId: 'account-menu-mobile' }) %>
+        </div>
+      </nav>
+
+      <div class="nav-actions">
+        <%- include('partials/account-menu', { menuId: 'account-menu' }) %>
+      </div>
+
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+        <svg class="nav-toggle__open" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+        <svg class="nav-toggle__close" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+  <div class="nav-backdrop" id="nav-backdrop" hidden></div>
+
+  <main id="main">
+    <!-- ============================= HERO ============================= -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="container hero__grid">
+        <div class="hero__content">
+          <p class="eyebrow">
+            <span class="eyebrow__dot" aria-hidden="true"></span>
+            Live in Abuja &amp; Lagos · 700+ local pros
+          </p>
+
+          <h1 class="hero__title" id="hero-title">Reliable Local Experts, <span class="grad-text">Right in Your Neighborhood</span></h1>
+          <p class="hero__subtitle">Find vetted plumbers, electricians, technicians, and local specialists near you within minutes.</p>
+
+          <!-- Location-first search bar -->
+          <form class="search-bar" id="search" role="search" novalidate>
+            <div class="search-field search-field--location">
+              <label class="sr-only" for="address-input">Service address or area</label>
+              <span class="search-field__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
+                  <circle cx="12" cy="10" r="2.6"/>
+                </svg>
+              </span>
+              <input class="search-field__input" id="address-input" name="address" type="text"
+                     placeholder="Enter address or area" value="Wuse Zone 2, Abuja"
+                     autocomplete="street-address" spellcheck="false">
+              <!-- Auto-detect GPS button (Geolocation API with graceful fallback) -->
+              <button class="gps-btn" id="gps-btn" type="button" title="Use my location" aria-label="Detect my current location">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="7"/>
+                  <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/>
+                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="search-field search-field--category">
+              <label class="sr-only" for="category-input">Service category</label>
+              <span class="search-field__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7"/>
+                  <path d="m20 20-3.5-3.5"/>
+                </svg>
+              </span>
+              <!-- ARIA combobox backed by a JS-filtered listbox (dynamic filtering simulation) -->
+              <input class="search-field__input" id="category-input" name="category" type="text"
+                     placeholder="What do you need? e.g. Plumbing"
+                     autocomplete="off" role="combobox" aria-expanded="false"
+                     aria-controls="category-listbox" aria-autocomplete="list"
+                     aria-haspopup="listbox" spellcheck="false">
+              <ul class="suggestions" id="category-listbox" role="listbox" aria-label="Service suggestions" hidden></ul>
+            </div>
+
+            <button class="btn btn--primary search-bar__submit" type="submit">
+              Find Nearby Pros
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>
+              </svg>
+            </button>
+          </form>
+
+          <p class="search-status" id="search-status" role="status" aria-live="polite"></p>
+
+          <!-- Trust metrics strip -->
+          <ul class="trust-strip" aria-label="Why people trust LocalPros">
+            <li class="trust-strip__item">
+              <span class="trust-strip__icon trust-strip__icon--green" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+              </span>
+              100% Vetted Pros
+            </li>
+            <li class="trust-strip__item">
+              <span class="trust-strip__icon trust-strip__icon--amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" stroke="none"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+              </span>
+              4.8/5 Rating
+            </li>
+            <li class="trust-strip__item">
+              <span class="trust-strip__icon trust-strip__icon--blue" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" stroke="none"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+              </span>
+              Fast Response
+            </li>
+          </ul>
+        </div>
+
+        <!-- Decorative hero visual (desktop only) -->
+        <div class="hero__visual" aria-hidden="true">
+          <div class="map-card">
+            <svg class="map-card__roads" viewBox="0 0 420 380" fill="none" preserveAspectRatio="xMidYMid slice">
+              <rect width="420" height="380" rx="20" fill="#eef3fb"/>
+              <path d="M-10 90h440M-10 210h440M-10 320h440M70-10v400M190-10v400M320-10v400" stroke="#dbe4f2" stroke-width="14" stroke-linecap="round"/>
+              <path d="M-10 150 C120 150 150 40 420 40" stroke="#cfdcf0" stroke-width="10"/>
+              <path d="M-10 270 C160 270 240 360 430 300" stroke="#cfdcf0" stroke-width="10"/>
+              <rect x="96" y="112" width="70" height="66" rx="8" fill="#e3ebf8"/>
+              <rect x="216" y="230" width="82" height="60" rx="8" fill="#e3ebf8"/>
+              <rect x="340" y="96" width="56" height="84" rx="8" fill="#e3ebf8"/>
+              <rect x="20" y="240" width="64" height="52" rx="8" fill="#e3ebf8"/>
+            </svg>
+
+            <span class="map-pin map-pin--a">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+            </span>
+            <span class="map-pin map-pin--b">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+            </span>
+            <span class="map-pin map-pin--c">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+            </span>
+
+            <div class="float-card float-card--pro">
+              <span class="avatar avatar--blue">MI</span>
+              <div class="float-card__meta">
+                <strong>Musa Ibrahim</strong>
+                <span>Plumber · 4.9 ★ (42 jobs)</span>
+              </div>
+              <span class="chip chip--green">Verified</span>
+            </div>
+
+            <div class="float-card float-card--eta">
+              <span class="chip chip--bolt" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+              </span>
+              Pro arriving in <strong>12 min</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= CATEGORIES ============================= -->
+    <section class="section" id="categories" aria-labelledby="categories-title">
+      <div class="container">
+        <header class="section__head">
+          <p class="section__eyebrow">Popular near you</p>
+          <h2 class="section__title" id="categories-title">Explore Nearby Services</h2>
+          <p class="section__lede">Tap a category to instantly see vetted pros available around your selected location.</p>
+        </header>
+
+        <div class="category-grid" id="category-grid">
+          <button class="category-card" type="button" data-category="Plumbing">
+            <span class="category-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+              </svg>
+            </span>
+            <span class="category-card__body">
+              <span class="category-card__name">Plumbing</span>
+              <span class="badge badge--soft"><span class="badge__dot" aria-hidden="true"></span>128 pros available</span>
+            </span>
+            <span class="category-card__arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+
+          <button class="category-card" type="button" data-category="Electrical">
+            <span class="category-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/>
+              </svg>
+            </span>
+            <span class="category-card__body">
+              <span class="category-card__name">Electrical</span>
+              <span class="badge badge--soft"><span class="badge__dot" aria-hidden="true"></span>96 pros available</span>
+            </span>
+            <span class="category-card__arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+
+          <button class="category-card" type="button" data-category="Cleaning">
+            <span class="category-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3.5 13.8 8l4.5 1.8-4.5 1.8L12 16l-1.8-4.4L5.7 9.8 10.2 8 12 3.5z"/>
+                <path d="M18.5 15.5 19.4 18l2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.5z"/>
+              </svg>
+            </span>
+            <span class="category-card__body">
+              <span class="category-card__name">Cleaning</span>
+              <span class="badge badge--soft"><span class="badge__dot" aria-hidden="true"></span>154 pros available</span>
+            </span>
+            <span class="category-card__arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+
+          <button class="category-card" type="button" data-category="Appliance Repair">
+            <span class="category-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="3" width="16" height="18" rx="2.5"/>
+                <circle cx="12" cy="14" r="4"/>
+                <path d="M8 7h.01M11.5 7h.01"/>
+              </svg>
+            </span>
+            <span class="category-card__body">
+              <span class="category-card__name">Appliance Repair</span>
+              <span class="badge badge--soft"><span class="badge__dot" aria-hidden="true"></span>73 pros available</span>
+            </span>
+            <span class="category-card__arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+
+          <button class="category-card" type="button" data-category="Carpentry">
+            <span class="category-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 3.5 20.5 9.5 17.6 12.4 11.6 6.4z"/>
+                <path d="M11 8 4 15a2.1 2.1 0 0 0 3 3l7-7"/>
+              </svg>
+            </span>
+            <span class="category-card__body">
+              <span class="category-card__name">Carpentry</span>
+              <span class="badge badge--soft"><span class="badge__dot" aria-hidden="true"></span>61 pros available</span>
+            </span>
+            <span class="category-card__arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+
+          <button class="category-card" type="button" data-category="Painting">
+            <span class="category-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="14" height="6" rx="2"/>
+                <path d="M17 7h2.2A1.8 1.8 0 0 1 21 8.8v1.4A1.8 1.8 0 0 1 19.2 12H13v3"/>
+                <rect x="9.5" y="15" width="4" height="6" rx="1.5"/>
+              </svg>
+            </span>
+            <span class="category-card__body">
+              <span class="category-card__name">Painting</span>
+              <span class="badge badge--soft"><span class="badge__dot" aria-hidden="true"></span>48 pros available</span>
+            </span>
+            <span class="category-card__arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= DUAL AUDIENCE SPLIT ============================= -->
+    <section class="section section--soft" id="audience" aria-labelledby="audience-title">
+      <div class="container">
+        <header class="section__head">
+          <p class="section__eyebrow">Two sides, one neighborhood</p>
+          <h2 class="section__title" id="audience-title">Built for Seekers &amp; Providers</h2>
+        </header>
+
+        <div class="audience-grid">
+          <!-- Card A · Seekers -->
+          <article class="audience-card audience-card--seeker">
+            <span class="audience-card__tag">For Seekers</span>
+            <span class="audience-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+              </svg>
+            </span>
+            <h3 class="audience-card__title">Need Something Fixed?</h3>
+            <p class="audience-card__text">Describe the job once — we match you with a trusted specialist around the corner.</p>
+            <ul class="check-list">
+              <li>Vetted, background-checked specialists</li>
+              <li>Transparent upfront pricing, no surprises</li>
+              <li>Instant booking with live availability</li>
+              <li>Direct chat with your pro before the job</li>
+            </ul>
+            <a class="btn btn--primary btn--block" href="/signup">
+              Find a Specialist
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </a>
+          </article>
+          <!-- Card B · Providers -->
+          <article class="audience-card audience-card--provider" id="become-provider">
+            <span class="audience-card__tag audience-card__tag--green">For Providers</span>
+            <span class="audience-card__icon audience-card__icon--green" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3 4 6.5v5.1c0 4.6 3.2 8.4 8 9.4 4.8-1 8-4.8 8-9.4V6.5L12 3z"/>
+                <path d="m9 12 2.2 2.2L15.5 10"/>
+              </svg>
+            </span>
+            <h3 class="audience-card__title">Are You a Skilled Specialist?</h3>
+            <p class="audience-card__text">Turn your craft into steady income with leads from neighbors who need you today.</p>
+            <ul class="check-list check-list--green">
+              <li>Higher earnings with local, ready-to-book leads</li>
+              <li>Flexible hours — you choose when you work</li>
+              <li>Grow a 5-star reputation inside your community</li>
+              <li>Low commissions on your first 10 jobs</li>
+            </ul>
+            <a class="btn btn--green btn--block" href="/signup?role=provider">
+              Join as a Provider
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= HOW IT WORKS ============================= -->
+    <section class="section" id="how-it-works" aria-labelledby="how-title">
+      <div class="container">
+        <header class="section__head">
+          <p class="section__eyebrow">Simple by design</p>
+          <h2 class="section__title" id="how-title">How It Works</h2>
+          <p class="section__lede">From “something’s broken” to “it’s fixed” in three steps.</p>
+        </header>
+
+        <ol class="steps">
+          <li class="step">
+            <span class="step__number" aria-hidden="true">1</span>
+            <span class="step__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/>
+              </svg>
+            </span>
+            <h3 class="step__title">Set Your Location</h3>
+            <p class="step__text">Drop your pinpoint address or let GPS detect your service radius, so only nearby pros are shown.</p>
+          </li>
+          <li class="step">
+            <span class="step__number" aria-hidden="true">2</span>
+            <span class="step__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/>
+              </svg>
+            </span>
+            <h3 class="step__title">Choose a Local Pro</h3>
+            <p class="step__text">Compare nearby ratings, upfront pricing, and past reviews before you commit to anyone.</p>
+          </li>
+          <li class="step">
+            <span class="step__number" aria-hidden="true">3</span>
+            <span class="step__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="16" rx="2.5"/>
+                <path d="M8 3v4M16 3v4M3 10h18"/>
+                <path d="m9 15.5 2 2 4-4"/>
+              </svg>
+            </span>
+            <h3 class="step__title">Book &amp; Pay Safely</h3>
+            <p class="step__text">Schedule a time slot, chat directly, and pay securely — funds release only after job completion.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============================= TRUST & COMMUNITY PROOF ============================= -->
+    <section class="section section--soft" id="proof" aria-labelledby="proof-title">
+      <div class="container">
+        <header class="section__head">
+          <p class="section__eyebrow">Neighborhood proof</p>
+          <h2 class="section__title" id="proof-title">Trusted on Your Street, Not Just Online</h2>
+        </header>
+
+        <!-- Testimonials carousel -->
+        <div class="carousel" id="testimonials" data-carousel>
+          <ul class="carousel__track" tabindex="0" aria-label="Customer testimonials">
+            <li class="carousel__slide">
+              <figure class="testimonial">
+                <div class="testimonial__stars" aria-label="Rated 5 out of 5">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                </div>
+                <blockquote class="testimonial__quote">“Our kitchen pipe burst on a Sunday night. A LocalPros plumber from Wuse was at our door in 25 minutes — and the price was exactly what the app quoted.”</blockquote>
+                <figcaption class="testimonial__author">
+                  <span class="avatar avatar--indigo">TA</span>
+                  <span class="testimonial__meta">
+                    <strong>Tunde A.</strong>
+                    <span>Wuse Zone 2, Abuja</span>
+                  </span>
+                </figcaption>
+              </figure>
+            </li>
+
+            <li class="carousel__slide">
+              <figure class="testimonial">
+                <div class="testimonial__stars" aria-label="Rated 5 out of 5">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                </div>
+                <blockquote class="testimonial__quote">“I compared four electricians in Maitama, checked their reviews, and booked one for 8am. No haggling, no ‘I’ll come tomorrow’. Done before noon.”</blockquote>
+                <figcaption class="testimonial__author">
+                  <span class="avatar avatar--green">AO</span>
+                  <span class="testimonial__meta">
+                    <strong>Adaeze O.</strong>
+                    <span>Maitama, Abuja</span>
+                  </span>
+                </figcaption>
+              </figure>
+            </li>
+
+            <li class="carousel__slide">
+              <figure class="testimonial">
+                <div class="testimonial__stars" aria-label="Rated 5 out of 5">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                </div>
+                <blockquote class="testimonial__quote">“Deep-clean before my parents visited. The team arrived with their own supplies, worked for 4 hours, and the flat smelled brand new. Booking again monthly.”</blockquote>
+                <figcaption class="testimonial__author">
+                  <span class="avatar avatar--amber">CE</span>
+                  <span class="testimonial__meta">
+                    <strong>Chioma E.</strong>
+                    <span>Lekki Phase 1, Lagos</span>
+                  </span>
+                </figcaption>
+              </figure>
+            </li>
+
+            <li class="carousel__slide">
+              <figure class="testimonial">
+                <div class="testimonial__stars" aria-label="Rated 5 out of 5">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                </div>
+                <blockquote class="testimonial__quote">“My AC compressor died during the April heat. The appliance tech in Garki diagnosed it on the spot and repaired it the same evening. Absolute lifesaver.”</blockquote>
+                <figcaption class="testimonial__author">
+                  <span class="avatar avatar--blue">IS</span>
+                  <span class="testimonial__meta">
+                    <strong>Ibrahim S.</strong>
+                    <span>Garki, Abuja</span>
+                  </span>
+                </figcaption>
+              </figure>
+            </li>
+          </ul>
+
+          <div class="carousel__controls">
+            <button class="carousel__btn" type="button" data-carousel-prev aria-label="Previous testimonial">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>
+            </button>
+            <div class="carousel__dots" role="tablist" aria-label="Choose testimonial"></div>
+            <button class="carousel__btn" type="button" data-carousel-next aria-label="Next testimonial">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Featured provider profiles -->
+        <div class="providers" id="providers">
+          <header class="providers__head">
+            <h3 class="providers__title">Featured pros around you</h3>
+            <p class="providers__note">Every profile is ID-checked, skill-tested and reviewed by neighbors.</p>
+          </header>
+
+          <div class="provider-grid">
+            <article class="provider-card">
+              <div class="provider-card__top">
+                <span class="avatar avatar--blue avatar--lg">MI</span>
+                <span class="verified-chip">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+                  Identity Verified
+                </span>
+              </div>
+              <h4 class="provider-card__name">Musa Ibrahim</h4>
+              <p class="provider-card__role">Plumber · Wuse &amp; Maitama</p>
+              <ul class="provider-card__stats">
+                <li>
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+                  Within 3 km
+                </li>
+                <li class="provider-card__rating">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  4.9 <span>(42 jobs)</span>
+                </li>
+              </ul>
+              <a class="btn btn--outline btn--block" href="#">View Profile</a>
+            </article>
+
+            <article class="provider-card">
+              <div class="provider-card__top">
+                <span class="avatar avatar--green avatar--lg">GE</span>
+                <span class="verified-chip">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+                  Identity Verified
+                </span>
+              </div>
+              <h4 class="provider-card__name">Grace Effiong</h4>
+              <p class="provider-card__role">Electrician · Jabi &amp; Garki</p>
+              <ul class="provider-card__stats">
+                <li>
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+                  Within 5 km
+                </li>
+                <li class="provider-card__rating">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  4.8 <span>(67 jobs)</span>
+                </li>
+              </ul>
+              <a class="btn btn--outline btn--block" href="#">View Profile</a>
+            </article>
+
+            <article class="provider-card">
+              <div class="provider-card__top">
+                <span class="avatar avatar--indigo avatar--lg">CN</span>
+                <span class="verified-chip">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+                  Identity Verified
+                </span>
+              </div>
+              <h4 class="provider-card__name">Chidi Nwosu</h4>
+              <p class="provider-card__role">Appliance Technician · Asokoro</p>
+              <ul class="provider-card__stats">
+                <li>
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+                  Within 4 km
+                </li>
+                <li class="provider-card__rating">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+                  5.0 <span>(31 jobs)</span>
+                </li>
+              </ul>
+              <a class="btn btn--outline btn--block" href="#">View Profile</a>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================= FOOTER ============================= -->
+  <footer class="site-footer" aria-labelledby="footer-brand">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand brand--light" href="#top" id="footer-brand" aria-label="LocalPros home">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
+                <circle cx="12" cy="10" r="2.6"/>
+              </svg>
+            </span>
+            <span class="brand__name">Local<span class="brand__name-accent">Pros</span></span>
+          </a>
+          <p class="footer-brand__text">Hyperlocal, on-demand help from vetted pros in your neighborhood. Serving Abuja &amp; Lagos.</p>
+
+          <!-- PWA install trigger -->
+          <button class="btn btn--install" id="pwa-install" type="button">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 20h16"/>
+            </svg>
+            Install App
+          </button>
+        </div>
+
+        <nav class="footer-col" aria-label="Company">
+          <h3 class="footer-col__title">Company</h3>
+          <ul class="footer-links">
+            <li><a href="#categories">Services</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#become-provider">Become a Provider</a></li>
+            <li><a href="#proof">Reviews</a></li>
+            <li><a href="#">Help Center</a></li>
+          </ul>
+        </nav>
+
+        <nav class="footer-col" aria-label="Popular services near you">
+          <h3 class="footer-col__title">Popular near you</h3>
+          <ul class="footer-links">
+            <li><a href="#search" data-category-link="Plumbing">Plumbers near me</a></li>
+            <li><a href="#search" data-category-link="Electrical">Electricians near me</a></li>
+            <li><a href="#search" data-category-link="Cleaning">Home cleaners near me</a></li>
+            <li><a href="#search" data-category-link="Appliance Repair">Appliance repair near me</a></li>
+            <li><a href="#search" data-category-link="Carpentry">Carpenters near me</a></li>
+            <li><a href="#search" data-category-link="Painting">Painters near me</a></li>
+          </ul>
+        </nav>
+
+        <nav class="footer-col" aria-label="Legal">
+          <h3 class="footer-col__title">Legal</h3>
+          <ul class="footer-links">
+            <li><a href="#">Terms of Service</a></li>
+            <li><a href="#">Privacy Policy</a></li>
+            <li><a href="#">Cookie Policy</a></li>
+            <li><a href="#">Safety &amp; Trust</a></li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© <span id="year">2026</span> LocalPros. All rights reserved.</p>
+        <p class="footer-bottom__note">Built for neighborhoods, not billboards.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============================= LOCATION SELECTOR MODAL ============================= -->
+  <div class="modal" id="location-modal" hidden>
+    <div class="modal__backdrop" data-close-modal></div>
+    <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="location-modal-title">
+      <header class="modal__head">
+        <div>
+          <p class="modal__eyebrow">Service area</p>
+          <h2 class="modal__title" id="location-modal-title">Choose your location</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close location selector">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <button class="btn btn--outline btn--block modal__gps" id="modal-gps" type="button">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+        </svg>
+        Use my current location
+      </button>
+
+      <div class="modal__search">
+        <label class="sr-only" for="location-search">Search areas</label>
+        <svg class="modal__search-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+        </svg>
+        <input id="location-search" type="search" placeholder="Search city, area or district" autocomplete="off">
+      </div>
+
+      <ul class="location-list" id="location-list">
+        <li class="location-list__group">Abuja</li>
+        <li><button class="location-option" type="button" data-area="Wuse Zone 2" data-city="Abuja">Wuse Zone 2<span>FCT</span></button></li>
+        <li><button class="location-option" type="button" data-area="Maitama" data-city="Abuja">Maitama<span>FCT</span></button></li>
+        <li><button class="location-option" type="button" data-area="Asokoro" data-city="Abuja">Asokoro<span>FCT</span></button></li>
+        <li><button class="location-option" type="button" data-area="Garki" data-city="Abuja">Garki<span>FCT</span></button></li>
+        <li><button class="location-option" type="button" data-area="Jabi" data-city="Abuja">Jabi<span>FCT</span></button></li>
+        <li class="location-list__group">Lagos</li>
+        <li><button class="location-option" type="button" data-area="Lekki Phase 1" data-city="Lagos">Lekki Phase 1<span>Lagos</span></button></li>
+        <li><button class="location-option" type="button" data-area="Ikoyi" data-city="Lagos">Ikoyi<span>Lagos</span></button></li>
+        <li><button class="location-option" type="button" data-area="Yaba" data-city="Lagos">Yaba<span>Lagos</span></button></li>
+        <li><button class="location-option" type="button" data-area="Ikeja" data-city="Lagos">Ikeja<span>Lagos</span></button></li>
+        <li><button class="location-option" type="button" data-area="Surulere" data-city="Lagos">Surulere<span>Lagos</span></button></li>
+      </ul>
+      <p class="location-list__empty" id="location-empty" hidden>No matching area — save it below instead.</p>
+
+      <form class="modal__custom" id="custom-location-form">
+        <label class="modal__custom-label" for="custom-location">Or type a different area</label>
+        <div class="modal__custom-row">
+          <input id="custom-location" type="text" placeholder="e.g. Utako, Abuja" autocomplete="address-level2">
+          <button class="btn btn--primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/core.js" defer></script>
+  <script src="js/nav.js" defer></script>
+  <script src="js/location.js" defer></script>
+  <script src="js/search.js" defer></script>
+  <script src="js/carousel.js" defer></script>
+  <script src="js/pwa.js" defer></script>
+  <script src="js/main.js" defer></script>
+</body>
+</html>

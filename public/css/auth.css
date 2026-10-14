@@ -1,0 +1,471 @@
+/* ==========================================================================
+   LocalPros — Auth pages (signup / login)
+   Design tokens come from css/tokens.css (single source of truth, loaded
+   before this file) — auth pages render identical colors to every page.
+   Sections: 1. Tokens note · 2. Base · 3. Shell & brand · 4. Card · 5. Google/CTA
+             6. Tabs · 7. Fields · 8. Helpers · 9. Toast · 10. Responsive
+   ========================================================================== */
+
+/* ---------- 1. TOKENS (css/tokens.css) ---------- */
+/* Design tokens live in css/tokens.css (single source of truth) — loaded before this file. */
+
+/* ---------- 2. BASE ---------- */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+body.auth-body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink-2);
+  background:
+    radial-gradient(900px 460px at 85% -10%, rgba(47, 92, 255, .12), transparent 60%),
+    radial-gradient(700px 420px at -10% 15%, rgba(18, 146, 79, .1), transparent 55%),
+    var(--bg-soft);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Faint grid texture, echoing the landing hero */
+.auth-body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(15, 23, 42, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, .035) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(circle at 50% 25%, #000 0%, transparent 75%);
+  -webkit-mask-image: radial-gradient(circle at 50% 25%, #000 0%, transparent 75%);
+  pointer-events: none;
+}
+
+h1 {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+:focus-visible {
+  outline: 3px solid rgba(47, 92, 255, .55);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+[hidden] { display: none !important; }
+
+/* ---------- 3. SHELL ---------- */
+/* The shared site header (css/navbar.css) sits above the shell, so the shell
+   only fills the rest of the viewport — otherwise the page scrolls past 100vh. */
+.auth-shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  min-height: calc(100vh - var(--header-h));
+  min-height: calc(100dvh - var(--header-h));
+  padding: clamp(24px, 5vw, 48px) clamp(16px, 4vw, 24px);
+}
+
+/* ---------- 4. CARD ---------- */
+.auth-card {
+  width: 100%;
+  max-width: 480px;
+  padding: clamp(22px, 5vw, 34px);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: var(--shadow-lg);
+}
+
+.auth-card__head { margin-bottom: 20px; }
+.auth-card__title { font-size: clamp(1.35rem, 4vw, 1.6rem); }
+.auth-card__lede { margin: 8px 0 0; color: var(--muted); font-size: .95rem; }
+
+.auth-card__head--plain { margin-bottom: 16px; }
+
+.auth-form { display: grid; }
+
+/* ---------- 5. GOOGLE BUTTON, DIVIDER, CTA ---------- */
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 16px;
+  background: #fff;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-md);
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: .95rem;
+  box-shadow: var(--shadow-xs);
+  transition: border-color .18s var(--ease), box-shadow .18s var(--ease),
+              color .18s var(--ease), transform .18s var(--ease);
+}
+.btn-google:hover {
+  border-color: #4285F4;
+  color: #4285F4;
+  box-shadow: 0 6px 18px -8px rgba(66, 133, 244, .55);
+  transform: translateY(-1px);
+}
+.btn-google:active { transform: translateY(0); }
+.btn-google svg { flex: none; }
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  color: var(--muted-2);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* ---------- 6. ROLE TABS (pill) ---------- */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 0 0 20px;
+  padding: 5px;
+  background: var(--bg-tint);
+  border-radius: var(--r-pill);
+}
+.auth-tabs .nav-item { list-style: none; }
+.auth-tabs .nav-link {
+  display: block;
+  width: 100%;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: .84rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color .2s var(--ease), color .2s var(--ease),
+              box-shadow .2s var(--ease);
+}
+.auth-tabs .nav-link:hover { color: var(--ink-2); }
+.auth-tabs .nav-link.is-active,
+.auth-tabs .nav-link.active {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.auth-tabs .nav-link small {
+  display: block;
+  font-size: .68rem;
+  font-weight: 500;
+  color: var(--muted-2);
+}
+.auth-tabs .nav-link.is-active small { color: var(--primary); }
+
+/* Role panel (holds the conditional provider skill field) */
+.role-panel {
+  animation: fadeSlide .24s var(--ease);
+}
+.role-note {
+  margin: 0 0 4px;
+  padding: 11px 14px;
+  border-radius: var(--r-md);
+  background: var(--bg-tint);
+  color: var(--muted);
+  font-size: .84rem;
+}
+.role-note--provider {
+  background: var(--green-soft);
+  color: var(--green-600);
+}
+
+/* ---------- 7. FIELDS ---------- */
+.field { margin-bottom: 15px; }
+
+.field__label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: .86rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.field__label .req { color: var(--danger); }
+
+.field__control { position: relative; display: flex; align-items: center; }
+
+.field__input {
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--bg-soft);
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font-size: .95rem;
+  transition: background-color .18s var(--ease), border-color .18s var(--ease),
+              box-shadow .18s var(--ease);
+}
+.field__input::placeholder { color: var(--muted-2); }
+.field__input:focus {
+  outline: none;
+  background: var(--bg);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(47, 92, 255, .14);
+}
+.field__input:disabled { opacity: .6; cursor: not-allowed; }
+
+/* Password + trailing action */
+.field__control--action .field__input { padding-right: 48px; }
+
+.field__action {
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  color: var(--muted);
+  transition: color .16s var(--ease), background-color .16s var(--ease);
+}
+.field__action:hover { color: var(--primary); background: var(--primary-soft); }
+
+/* Eye swap: aria-pressed="true" means the password is currently visible */
+.field__action .icon-eye-off { display: none; }
+.field__action[aria-pressed="true"] .icon-eye { display: none; }
+.field__action[aria-pressed="true"] .icon-eye-off { display: block; }
+
+/* Select chevron */
+.field__control--select .field__input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+}
+.field__control--select::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  width: 9px; height: 9px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: translateY(-3px) rotate(45deg);
+  pointer-events: none;
+}
+
+/* Validation states */
+.field__input.is-invalid {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+.field__input.is-invalid:focus {
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, .15);
+}
+.field__input.is-valid { border-color: rgba(18, 146, 79, .55); }
+
+.field__message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: .78rem;
+  font-weight: 500;
+}
+.field__message::before {
+  content: "";
+  flex: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 7v6M12 17h.01'/%3E%3C/svg%3E") center/11px no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 7v6M12 17h.01'/%3E%3C/svg%3E") center/11px no-repeat;
+}
+.field__message--error { color: var(--danger); }
+.field__message--hint { color: var(--muted); }
+.field__message--hint.is-valid {
+  color: var(--green-600);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.2 4.2L19 7'/%3E%3C/svg%3E") center/11px no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.2 4.2L19 7'/%3E%3C/svg%3E") center/11px no-repeat;
+}
+
+/* Checkbox rows */
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: .87rem;
+  color: var(--ink-2);
+}
+.check-row input[type="checkbox"] {
+  flex: none;
+  width: 18px; height: 18px;
+  margin-top: 2px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+.check-row label { cursor: pointer; }
+
+.form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 4px 0 18px;
+}
+.form-row .check-row { margin: 0; }
+.form-row a { font-size: .85rem; font-weight: 600; }
+
+.field--terms { margin-bottom: 18px; }
+.field--terms .check-row { align-items: flex-start; }
+
+/* ---------- 8. CTA & HELPERS ---------- */
+.btn-auth {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 20px;
+  background: var(--primary);
+  border: 0;
+  border-radius: var(--r-md);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1rem;
+  box-shadow: 0 12px 26px -14px rgba(47, 92, 255, .95);
+  transition: background-color .18s var(--ease), transform .18s var(--ease),
+              box-shadow .18s var(--ease);
+}
+.btn-auth:hover { background: var(--primary-600); transform: translateY(-1px); }
+.btn-auth:active { transform: translateY(0); }
+.btn-auth:disabled { opacity: .7; cursor: not-allowed; transform: none; }
+.btn-auth.is-success { background: var(--green); box-shadow: 0 12px 26px -14px rgba(18, 146, 79, .9); }
+
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255, 255, 255, .35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .75s linear infinite;
+}
+
+.auth-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--green-soft);
+  color: var(--green-600);
+  font-size: .87rem;
+  font-weight: 600;
+}
+.auth-alert .alert-cta {
+  margin-left: auto;
+  flex: none;
+  align-self: center;
+  color: var(--green-600);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.auth-alert .alert-cta:hover { color: var(--green); }
+.auth-alert--error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.auth-alert--error .alert-cta { color: var(--danger); }
+.auth-alert--error .alert-cta:hover { color: var(--danger); }
+
+.auth-alt {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: .9rem;
+  color: var(--muted);
+}
+.auth-alt a { font-weight: 600; }
+
+.auth-legal {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: .74rem;
+  color: var(--muted-2);
+}
+
+/* ---------- 9. TOAST (same pattern as the landing page) ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 200;
+  transform: translate(-50%, 16px);
+  max-width: min(92vw, 440px);
+  padding: 13px 18px;
+  background: var(--ink);
+  color: #fff;
+  border-radius: var(--r-md);
+  font-size: .9rem;
+  font-weight: 500;
+  line-height: 1.45;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s var(--ease), transform .25s var(--ease);
+}
+.toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.toast--success { background: var(--green-600); }
+.toast--error { background: var(--danger); }
+
+/* ---------- 10. MOTION & RESPONSIVE ---------- */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 420px) {
+  .auth-tabs .nav-link { font-size: .78rem; padding: 10px 4px; }
+  .auth-card { border-radius: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    transition-duration: .001ms !important;
+  }
+}

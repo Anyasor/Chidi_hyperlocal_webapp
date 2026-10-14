@@ -1,0 +1,288 @@
+<%- include('partials/head') %>
+<%
+  const CHIP_CLASS = {
+    Plumbing: 'chip--blue',
+    Electrical: 'chip--blue',
+    Cleaning: 'chip--green',
+    'Appliance Repair': 'chip--blue',
+    Carpentry: 'chip--blue',
+    Painting: 'chip--green'
+  };
+%>
+<body class="dash-body" data-page="provider">
+
+  <%- include('partials/navbar') %>
+
+  <!-- ===================== Layout ===================== -->
+  <div class="dash-layout">
+    <div class="sidebar-backdrop" data-sidebar-backdrop></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+      <div class="sidebar__head">
+        <span class="brand__name">Local<span class="brand__name-accent">Pros</span></span>
+        <button class="sidebar__close" type="button" data-sidebar-close aria-label="Close menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+
+      <p class="sidebar__caption">Menu</p>
+
+      <nav>
+        <a class="sidebar-link is-active" href="#overview" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>
+          </svg>
+          Overview &amp; Feed
+        </a>
+        <a class="sidebar-link" href="#leads" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>
+          </svg>
+          Active Jobs
+          <span class="sidebar-link__badge" id="nav-jobs-count"><%= schedule.length %></span>
+        </a>
+        <a class="sidebar-link" href="#calendar" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2.4"/><path d="M3 10h18M8 3v4M16 3v4"/>
+          </svg>
+          Calendar Schedule
+        </a>
+        <a class="sidebar-link" href="#earnings" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="5.5" width="19" height="13" rx="2.4"/><path d="M2.5 10h19"/>
+          </svg>
+          Earnings &amp; Payouts
+        </a>
+        <a class="sidebar-link" href="#profile" data-nav>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.7 7.7 0 0 1 15 0"/>
+          </svg>
+          Profile &amp; Verification
+        </a>
+      </nav>
+
+      <div class="sidebar__foot">
+        <strong>Pro tip</strong>
+        Jobs within 5 km get accepted 3× faster.
+      </div>
+    </aside>
+
+    <main class="dash-main" id="main">
+      <!-- ===================== Overview + feed ===================== -->
+      <section class="dash-section" id="overview" aria-labelledby="overview-title">
+        <div class="page-head">
+          <div>
+            <h1 id="overview-title">Overview</h1>
+            <p>Welcome back, <%= user.fullName.split(' ')[0] %> — <%= leads.length %> new leads near <%= user.locationName %> today.</p>
+          </div>
+          <div class="page-head__actions">
+            <button class="btn btn-ghost" type="button" data-demo>Refresh feed</button>
+            <a class="btn btn-primary" href="#earnings">View earnings</a>
+          </div>
+        </div>
+
+        <!-- Nearby job lead feed -->
+        <div class="section-head" style="margin-top:26px">
+          <div>
+            <h2>Nearby job leads</h2>
+            <p>Fresh requests from customers around you.</p>
+          </div>
+          <div class="filter-tabs" role="group" aria-label="Filter leads">
+            <button class="filter-tab is-active" type="button" data-lead-filter="all" aria-pressed="true">All</button>
+            <button class="filter-tab" type="button" data-lead-filter="Plumbing" aria-pressed="false">Plumbing</button>
+            <button class="filter-tab" type="button" data-lead-filter="Electrical" aria-pressed="false">Electrical</button>
+            <button class="filter-tab" type="button" data-lead-filter="Cleaning" aria-pressed="false">Cleaning</button>
+          </div>
+        </div>
+
+        <% if (leads.length) { %>
+        <div class="lead-feed" id="lead-feed">
+          <% leads.forEach(function (lead) { %>
+          <article class="lead-card" id="<%= lead.id %>" data-type="<%= lead.category %>"
+                   data-title="<%= lead.title %>"
+                   data-desc="<%= lead.description %>"
+                   data-area="<%= lead.area %>, <%= lead.city %>" data-distance="<%= lead.distance_km %> km away"
+                   data-posted="<%= lead.posted %>" data-type-label="<%= lead.typeLabel %>"
+                   data-budget="<%= formatBudget(lead) %>" data-duration="<%= lead.duration %>">
+            <div class="lead-card__head">
+              <h3 class="lead-card__title"><%= lead.title %></h3>
+              <span class="distance-badge"><%= lead.distance_km %> km</span>
+            </div>
+            <p class="lead-card__desc"><%= lead.description %></p>
+            <div class="lead-card__meta">
+              <span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/>
+                </svg>
+                <%= lead.area %>
+              </span>
+              <span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>
+                </svg>
+                Posted <%= lead.posted %>
+              </span>
+              <span class="chip <%= CHIP_CLASS[lead.category] || 'chip--blue' %>"><%= lead.category %></span>
+            </div>
+            <div class="lead-card__foot">
+              <div>
+                <span class="budget-label">Customer budget</span>
+                <span class="budget-value"><%= formatBudget(lead) %></span>
+              </div>
+              <div class="lead-card__actions">
+                <button class="btn btn-ghost btn-sm" type="button" data-open-job>View Details</button>
+                <button class="btn btn-decline btn-sm" type="button" data-decline>Decline</button>
+                <button class="btn btn-success btn-sm" type="button" data-accept>Accept Job</button>
+              </div>
+            </div>
+          </article>
+          <% }); %>
+        </div>
+        <% } %>
+
+        <div class="lp-card" id="leads-empty"<%= leads.length ? " hidden" : "" %>>
+          <div class="empty-state">
+            <span class="empty-state__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>
+              </svg>
+            </span>
+            <p class="empty-state__title">No new leads right now</p>
+            <p class="empty-state__text">We’ll notify you the moment a customer nearby posts a job.</p>
+            <button class="btn btn-primary" type="button" data-demo>Adjust my service radius</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== Active jobs ===================== -->
+      <section class="dash-section" id="leads" aria-labelledby="leads-title">
+        <div class="section-head">
+          <div>
+            <h2 id="leads-title">Active Jobs</h2>
+            <p>Today’s accepted jobs — work through each step in order.</p>
+          </div>
+          <span class="chip chip--blue" id="jobs-chip"><%= schedule.length %> jobs today</span>
+        </div>
+
+        <div class="lp-card lp-card__body">
+          <div class="schedule-list">
+            <% schedule.forEach(function (item) { %>
+            <div class="schedule-item" data-schedule-item>
+              <div class="schedule-item__time"><%= item.time %></div>
+              <div class="schedule-item__title"><%= item.title %></div>
+              <div class="schedule-item__addr"><%= item.address %></div>
+              <div class="schedule-item__pill"><span class="pill pill--confirmed" data-sched-pill><%= item.status %></span></div>
+              <div class="schedule-item__actions">
+                <button class="btn btn-primary btn-sm" type="button" data-sched-step data-index="0">Navigate</button>
+                <button class="btn btn-ghost btn-sm" type="button" data-chat>Message customer</button>
+              </div>
+            </div>
+            <% }); %>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== Earnings ===================== -->
+      <section class="dash-section" id="earnings" aria-labelledby="earnings-title">
+        <div class="section-head">
+          <div>
+            <h2 id="earnings-title">Earnings &amp; Payouts</h2>
+            <p>Funds clear to your wallet after each completed job.</p>
+          </div>
+        </div>
+
+        <div class="wallet-hero">
+          <div>
+            <div class="wallet-hero__label">Available balance</div>
+            <div class="wallet-hero__value">₦85,000</div>
+            <div class="payout-row__meta">Next automatic payout: Friday, 09 Oct 2026</div>
+          </div>
+          <button class="btn btn-success" type="button" data-demo>Request payout</button>
+        </div>
+      </section>
+
+      <!-- ===================== Profile & verification ===================== -->
+      <section class="dash-section" id="profile" aria-labelledby="profile-title">
+        <div class="section-head">
+          <div>
+            <h2 id="profile-title">Profile &amp; Verification</h2>
+            <p>Verified pros show up first in customer searches.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" type="button" data-demo>Edit public profile</button>
+        </div>
+
+        <div class="lp-card">
+          <div class="lp-card__head">
+            <div>
+              <h3 class="lp-card__title">Profile strength</h3>
+              <p class="lp-card__sub">80% complete — add a trade certificate to reach 100%.</p>
+            </div>
+            <span class="chip chip--amber">1 item pending</span>
+          </div>
+          <div class="lp-card__body">
+            <div class="lp-progress" role="img" aria-label="Profile 80 percent complete">
+              <div class="lp-progress__bar" style="width:80%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================== Job details modal ===================== -->
+  <div class="modal fade" id="job-modal" tabindex="-1" role="dialog"
+       aria-modal="true" aria-labelledby="job-modal-title" hidden>
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow" id="job-modal-eyebrow">Job details</div>
+            <h2 class="modal-title" id="job-modal-title">Job details</h2>
+          </div>
+          <button class="btn-close" type="button" data-close-modal aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p id="job-modal-desc" style="margin:0"></p>
+          <div class="job-detail-grid">
+            <div class="job-detail">
+              <div class="job-detail__label">Area</div>
+              <div class="job-detail__value" id="job-area">—</div>
+            </div>
+            <div class="job-detail">
+              <div class="job-detail__label">Distance</div>
+              <div class="job-detail__value" id="job-distance">—</div>
+            </div>
+            <div class="job-detail">
+              <div class="job-detail__label">Posted</div>
+              <div class="job-detail__value" id="job-posted">—</div>
+            </div>
+            <div class="job-detail">
+              <div class="job-detail__label">Category</div>
+              <div class="job-detail__value" id="job-type">—</div>
+            </div>
+            <div class="job-detail">
+              <div class="job-detail__label">Customer budget</div>
+              <div class="job-detail__value" id="job-budget">—</div>
+            </div>
+            <div class="job-detail">
+              <div class="job-detail__label">Estimated duration</div>
+              <div class="job-detail__value" id="job-duration">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" type="button" data-close-modal>Close</button>
+          <button class="btn btn-success" type="button" data-modal-accept>Accept Job</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop fade" id="lp-backdrop" hidden></div>
+
+  <%- include('partials/footer') %>
+</body>
+</html>

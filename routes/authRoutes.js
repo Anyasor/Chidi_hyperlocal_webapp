@@ -1,0 +1,35 @@
+/**
+ * LocalPros · routes/authRoutes.js
+ * Authentication endpoints: signup, login (passport-local), logout, me.
+ */
+import express from 'express';
+import passport from 'passport';
+import { signup, logout, logoutRedirect, currentUser } from '../controllers/authController.js';
+
+const router = express.Router();
+
+router.post('/signup', signup);
+
+// Passport local strategy → custom callback so we can return JSON.
+router.post('/login', (req, res, next) => {
+  passport.authenticate('local', (err, user, info) => {
+    if (err) return next(err);
+    if (!user) {
+      return res.status(401).json({ error: (info && info.message) || 'Invalid credentials.' });
+    }
+    return req.login(user, (loginErr) => {
+      if (loginErr) return next(loginErr);
+      return res.json({
+        message: 'Signed in.',
+        user,
+        redirect: user.role === 'provider' ? '/provider/dashboard' : '/customer/dashboard',
+      });
+    });
+  })(req, res, next);
+});
+
+router.post('/logout', logout);
+router.get('/logout', logoutRedirect);
+router.get('/me', currentUser);
+
+export default router;

@@ -1,0 +1,385 @@
+/* ==========================================================================
+   LocalPros · navbar.css — shared PUBLIC-SITE header (site chrome)
+   Loaded by: index.html, job-post.html, login.html, signup.html.
+   Deliberately NOT loaded by customer-dashboard.html, provider-dashboard.html,
+   admin.html or messages.html — those pages keep their own app bar.
+
+   Layout, brand lockup, location pill, desktop links / mobile drawer, CTA
+   buttons and the responsive ladder all live here so every public page shows
+   the exact same navigation. Values come from css/tokens.css only.
+
+   Page stylesheets (styles.css, job.css, auth.css) load AFTER this file, so
+   everything that must not be restyled by them is scoped under .site-header
+   or .nav-backdrop.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Helpers the bar relies on (mirrored from styles.css so this file works
+      on pages that do not load the landing-page stylesheet).
+   -------------------------------------------------------------------------- */
+.container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Drawer open state locks the page behind it. */
+body.is-locked { overflow: hidden; }
+
+/* Element resets use :where() so they stay at .site-header's specificity —
+   component rules below (pill, toggle, links, buttons) still win over them,
+   exactly like the global resets in styles.css do on index.html. */
+.site-header :where(a) { color: inherit; text-decoration: none; }
+.site-header :where(button) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* --------------------------------------------------------------------------
+   2. Sticky bar
+   -------------------------------------------------------------------------- */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  background: rgba(255, 255, 255, .86);
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid transparent;
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.site-header.is-stuck {
+  border-bottom-color: var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--header-h);
+}
+
+/* --------------------------------------------------------------------------
+   3. Brand lockup (header + footer)
+   -------------------------------------------------------------------------- */
+.brand { display: inline-flex; align-items: center; gap: 9px; }
+.brand__mark {
+  display: grid;
+  place-items: center;
+  width: 34px; height: 34px;
+  border-radius: 11px;
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 6px 16px -8px rgba(47, 92, 255, .9);
+}
+.brand__name {
+  font-weight: 800;
+  font-size: 1.14rem;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.brand__name-accent { color: var(--primary); }
+
+/* --------------------------------------------------------------------------
+   4. Location pill — opens the location selector on index.html; on the other
+      public pages it is a link back to the home page selector.
+   -------------------------------------------------------------------------- */
+.location-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 46vw;
+  padding: 7px 12px;
+  border-radius: var(--r-pill);
+  background: var(--bg-tint);
+  border: 1.5px solid transparent;
+  color: var(--ink-2);
+  font-size: .82rem;
+  font-weight: 600;
+  transition: background-color .18s var(--ease), border-color .18s var(--ease);
+}
+.location-pill:hover {
+  background: var(--primary-soft);
+  border-color: rgba(47, 92, 255, .35);
+}
+.location-pill__icon { color: var(--primary); flex: none; }
+.location-pill__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.location-pill__chevron { color: var(--muted); flex: none; }
+
+/* --------------------------------------------------------------------------
+   5. Primary links (drawer by default, inline row from 900px up)
+   -------------------------------------------------------------------------- */
+.nav-links {
+  position: fixed;
+  inset: var(--header-h) 0 auto 0;
+  z-index: 95;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px var(--gutter) 22px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+}
+.nav-links.is-open {
+  display: flex;
+  animation: slideDown .22s var(--ease);
+}
+.nav-links__item {
+  padding: 12px 8px;
+  border-radius: var(--r-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+  transition: background-color .16s var(--ease), color .16s var(--ease);
+}
+.nav-links__item:hover { background: var(--bg-tint); color: var(--primary); }
+.nav-links__item.is-active { color: var(--primary); }
+.nav-links__cta {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.nav-links__cta .btn { flex: 1; }
+
+.nav-actions { display: none; gap: 8px; margin-left: auto; }
+
+.nav-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 42px; height: 42px;
+  margin-left: auto;
+  border-radius: 12px;
+  color: var(--ink);
+  transition: background-color .18s var(--ease);
+}
+.nav-toggle:hover { background: var(--bg-tint); }
+.nav-toggle__close { display: none; }
+.nav-toggle[aria-expanded="true"] .nav-toggle__open { display: none; }
+.nav-toggle[aria-expanded="true"] .nav-toggle__close { display: block; }
+
+.nav-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 94;
+  background: rgba(15, 23, 42, .45);
+  animation: fadeIn .2s var(--ease);
+}
+
+/* --------------------------------------------------------------------------
+   6. CTA buttons inside the bar — scoped so a page stylesheet (Bootstrap on
+      job-post, auth.css on login/signup) cannot restyle the shared header.
+   -------------------------------------------------------------------------- */
+.site-header .btn {
+  --btn-bg: transparent;
+  --btn-fg: var(--ink);
+  --btn-border: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: var(--r-pill);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  border: 1.5px solid var(--btn-border);
+  font-weight: 600;
+  font-size: .95rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: transform .18s var(--ease), box-shadow .18s var(--ease),
+              background-color .18s var(--ease), border-color .18s var(--ease),
+              color .18s var(--ease);
+}
+.site-header .btn:hover { transform: translateY(-1px); }
+.site-header .btn:active { transform: translateY(0); }
+
+.site-header .btn--primary {
+  --btn-bg: var(--primary);
+  --btn-fg: #fff;
+  box-shadow: 0 8px 20px -10px rgba(47, 92, 255, .85);
+}
+.site-header .btn--primary:hover {
+  --btn-bg: var(--primary-600);
+  box-shadow: 0 12px 26px -10px rgba(47, 92, 255, .9);
+}
+
+.site-header .btn--ghost {
+  --btn-fg: var(--ink-2);
+  padding-inline: 16px;
+}
+.site-header .btn--ghost:hover { --btn-bg: var(--bg-tint); }
+
+/* --------------------------------------------------------------------------
+   7. Responsive ladder
+   -------------------------------------------------------------------------- */
+
+/* Desktop: links move inline, the drawer toggle disappears. Gaps are kept
+   tight so brand + pill + 5 links + both CTAs still fit the 1160px container
+   without ellipsing the location label. */
+@media (min-width: 900px) {
+  :root { --header-h: 74px; }
+
+  .nav { gap: 10px; }
+
+  .nav-links {
+    position: static;
+    inset: auto;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 2px;
+    padding: 0;
+    margin-left: auto;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    animation: none;
+  }
+  .nav-links__item { padding: 8px; font-size: .9rem; white-space: nowrap; }
+  .nav-links__cta { display: none; }
+
+  .nav-actions { display: flex; margin-left: 6px; }
+  .nav-actions .btn { padding-inline: 16px; }
+  .nav-toggle { display: none; }
+  .nav-backdrop { display: none !important; }
+
+  .location-pill { max-width: 260px; }
+}
+
+/* Tight desktop band: brand + full link set + both CTAs is wider than the
+   container here, so the pill (the hero search bar still edits location) and
+   the placeholder link step aside. */
+@media (min-width: 900px) and (max-width: 1159.98px) {
+  .location-pill { display: none; }
+  .nav-links__item[href="#"] { display: none; }
+}
+
+/* Phones: keep the bar compact so brand + pill + toggle always fit. */
+@media (max-width: 400px) {
+  .nav { gap: 8px; }
+  .location-pill { max-width: 40vw; }
+}
+
+/* --------------------------------------------------------------------------
+   9. Account area (logged-in profile dropdown / logged-out buttons)
+   -------------------------------------------------------------------------- */
+.profile-dropdown { position: relative; }
+
+.profile-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 6px 4px 4px;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: background-color .18s var(--ease), border-color .18s var(--ease);
+}
+.profile-trigger:hover { background: var(--bg-tint); border-color: var(--line); }
+.profile-trigger__meta { display: block; text-align: left; line-height: 1.15; }
+.profile-trigger__name {
+  display: block;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .87rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.profile-trigger__role { display: block; font-size: .7rem; color: var(--muted); }
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: auto;
+  z-index: 96;
+  display: none;
+  min-width: 230px;
+  margin: 0;
+  padding: 7px;
+  list-style: none;
+  font-size: .9rem;
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+}
+.dropdown-menu.show { display: block; }
+.dropdown-item {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 9px;
+  color: var(--ink-2);
+  font-weight: 500;
+  text-decoration: none;
+}
+.dropdown-item:hover { background: var(--bg-tint); color: var(--primary); }
+.dropdown-item:active { background: var(--primary); color: #fff; }
+.dropdown-divider { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+.dropdown-header {
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 6px 12px;
+  margin: 0;
+  font-size: .72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+
+/* Compact avatar for the trigger (base .avatar lives in styles.css). */
+.avatar--sm { width: 34px; height: 34px; font-size: .72rem; }
+
+/* In the mobile drawer the menu sits inline rather than floating. */
+.nav-links__cta .dropdown-menu {
+  position: static;
+  width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+  box-shadow: none;
+}
+.nav-links__cta .profile-trigger { width: 100%; }
+
+/* --------------------------------------------------------------------------
+   10. Print
+   -------------------------------------------------------------------------- */
+@media print {
+  .site-header, .nav-backdrop { display: none !important; }
+}

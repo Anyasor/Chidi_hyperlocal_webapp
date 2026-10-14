@@ -1,0 +1,37 @@
+<%
+  /* ------------------------------------------------------------------ *
+   * partials/footer.ejs — shared footer + scripts
+   * Expects (optional): scripts[] (page-specific client JS)
+   * ------------------------------------------------------------------ */
+  const pageScripts =
+    typeof scripts !== "undefined" && Array.isArray(scripts) ? scripts : [];
+  const currentYear = new Date().getFullYear();
+%>
+<!-- Toast (shared by core.js / dashboard.js / job.js) -->
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<footer class="site-footer border-top mt-auto">
+  <div class="container py-4">
+    <nav class="d-flex flex-wrap justify-content-center gap-3 gap-md-4 mb-2 small" aria-label="Footer">
+      <a class="link-secondary text-decoration-none" href="/#categories">Services</a>
+      <a class="link-secondary text-decoration-none" href="/#how-it-works">How It Works</a>
+      <a class="link-secondary text-decoration-none" href="/#become-provider">Become a Provider</a>
+      <a class="link-secondary text-decoration-none" href="/#proof">Reviews</a>
+      <a class="link-secondary text-decoration-none" href="#">Help Center</a>
+      <a class="link-secondary text-decoration-none" href="#">Terms</a>
+      <a class="link-secondary text-decoration-none" href="#">Privacy</a>
+    </nav>
+    <p class="text-center text-muted small mb-0">
+      &copy; <%= currentYear %> LocalPros. All rights reserved.
+      <span class="d-block d-sm-inline">Built for neighborhoods, not billboards.</span>
+    </p>
+  </div>
+</footer>
+
+<!-- Socket.IO client (served by the Socket.IO server) -->
+<script src="/socket.io/socket.io.js"></script>
+<!-- Bootstrap 5 JS bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+<% pageScripts.forEach(function (src) { %>
+<script src="<%= src.charAt(0) === "/" ? src : "/js/" + src %>" defer></script>
+<% }); %>

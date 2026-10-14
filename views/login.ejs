@@ -1,0 +1,192 @@
+<%
+  /* ------------------------------------------------------------------ *
+   * views/login.ejs — sign-in page
+   * Locals (optional): title, metaDescription
+   * ------------------------------------------------------------------ */
+  const docTitle = typeof title !== "undefined" ? title : "Log In — LocalPros";
+  const docDescription =
+    typeof metaDescription !== "undefined"
+      ? metaDescription
+      : "Log in to LocalPros to manage your local bookings.";
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="<%= docDescription %>">
+  <meta name="theme-color" content="#0f172a">
+  <title><%= docTitle %></title>
+
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+
+<body class="auth-body" data-auth-page="login">
+  <!-- ===================== Shared site header (css/navbar.css + js/nav.js) ===================== -->
+  <header class="site-header" id="site-header">
+    <div class="container nav">
+      <a class="brand" href="/" aria-label="LocalPros home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
+            <circle cx="12" cy="10" r="2.6"/>
+          </svg>
+        </span>
+        <span class="brand__name">Local<span class="brand__name-accent">Pros</span></span>
+      </a>
+
+      <!-- Same location pill as index; here it returns to the home selector -->
+      <a class="location-pill" id="location-pill" href="/">
+        <svg class="location-pill__icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
+          <circle cx="12" cy="10" r="2.6"/>
+        </svg>
+        <span class="location-pill__label" id="location-label">Wuse Zone 2, Abuja</span>
+        <svg class="location-pill__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6"/>
+        </svg>
+        <span class="sr-only">Change location</span>
+      </a>
+
+      <!-- Links mirror index / the footer Company column -->
+      <nav class="nav-links" id="nav-links" aria-label="Primary">
+        <a class="nav-links__item" href="/#categories">Services</a>
+        <a class="nav-links__item" href="/#how-it-works">How It Works</a>
+        <% if (!isProvider) { %>
+        <a class="nav-links__item" href="/#become-provider">Become a Provider</a>
+        <% } %>
+        <a class="nav-links__item" href="/#proof">Reviews</a>
+        <a class="nav-links__item" href="#">Help Center</a>
+        <div class="nav-links__cta">
+          <%- include('partials/account-menu', { menuId: 'account-menu-mobile' }) %>
+        </div>
+      </nav>
+
+      <div class="nav-actions">
+        <%- include('partials/account-menu', { menuId: 'account-menu' }) %>
+      </div>
+
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+        <svg class="nav-toggle__open" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+        <svg class="nav-toggle__close" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+  <div class="nav-backdrop" id="nav-backdrop" hidden></div>
+
+  <main class="auth-shell" id="main">
+    <!-- ===================== Auth card ===================== -->
+    <section class="auth-card" aria-labelledby="login-title">
+      <div class="auth-card__head">
+        <h1 class="auth-card__title" id="login-title">Welcome back!</h1>
+        <p class="auth-card__lede">Sign in to manage your local bookings.</p>
+      </div>
+
+      <!-- Success alert (revealed after a valid submit) -->
+      <div class="auth-alert" id="login-alert" role="status" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-top:2px">
+          <path d="m5 12.5 4.2 4.2L19 7"/>
+        </svg>
+        <span>Signed in successfully — loading your bookings…</span>
+      </div>
+
+      <!-- Error alert (red, revealed on failed auth) -->
+      <div class="auth-alert auth-alert--error" id="login-error" role="alert" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-top:2px">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 8v5M12 16.5v.01"/>
+        </svg>
+        <span id="login-error-text"></span>
+      </div>
+
+      <!-- Google OAuth (demo handler) -->
+      <button class="btn-google" type="button" data-oauth="google">
+        <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        Sign in with Google
+      </button>
+
+      <div class="auth-divider" role="separator">OR</div>
+
+      <form class="auth-form" id="login-form" novalidate>
+        <!-- Email or Phone -->
+        <div class="field" data-field="identity">
+          <label class="field__label" for="li-identity">Email or Phone <span class="req" aria-hidden="true">*</span></label>
+          <div class="field__control">
+            <input class="field__input" id="li-identity" name="identity" type="text"
+                   autocomplete="username" inputmode="email"
+                   placeholder="you@example.com or +234 801 234 5678" required autofocus>
+          </div>
+          <p class="field__message field__message--error" data-error hidden></p>
+        </div>
+
+        <!-- Password (show/hide toggle + live length hint) -->
+        <div class="field" data-field="password">
+          <label class="field__label" for="li-password">Password <span class="req" aria-hidden="true">*</span></label>
+          <div class="field__control field__control--action">
+            <input class="field__input" id="li-password" name="password" type="password"
+                   autocomplete="current-password" placeholder="Your password"
+                   minlength="8" required data-password>
+            <button class="field__action" type="button" data-pwd-toggle aria-controls="li-password"
+                    aria-pressed="false" aria-label="Show password">
+              <svg class="icon-eye" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/>
+                <circle cx="12" cy="12" r="2.8"/>
+              </svg>
+              <svg class="icon-eye-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 3l18 18"/>
+                <path d="M10.6 6.2A9.9 9.9 0 0 1 12 6c6.4 0 10 6 10 6a17.7 17.7 0 0 1-3.4 4.1"/>
+                <path d="M6.5 7.7A17.4 17.4 0 0 0 2 12s3.6 6 10 6a9.7 9.7 0 0 0 4-.8"/>
+                <path d="M9.9 10.1a2.8 2.8 0 0 0 4 4"/>
+              </svg>
+            </button>
+          </div>
+          <p class="field__message field__message--hint" data-hint>Use at least 8 characters.</p>
+          <p class="field__message field__message--error" data-error hidden></p>
+        </div>
+
+        <!-- Remember me + Forgot password (same row) -->
+        <div class="form-row">
+          <div class="check-row">
+            <input id="li-remember" name="remember" type="checkbox">
+            <label for="li-remember">Remember me</label>
+          </div>
+          <a href="#" data-demo>Forgot password?</a>
+        </div>
+
+        <!-- Primary CTA -->
+        <button class="btn-auth" type="submit" id="login-submit">
+          <span class="btn-auth__label">Log In</span>
+        </button>
+
+        <p class="auth-alt">
+          Don’t have an account? <a href="/signup">Sign Up</a>
+        </p>
+      </form>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/js/core.js" defer></script>
+  <script src="/js/nav.js" defer></script>
+  <script src="/js/auth.js" defer></script>
+</body>
+</html>

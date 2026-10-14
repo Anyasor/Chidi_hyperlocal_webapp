@@ -1,0 +1,44 @@
+<%
+  /* ------------------------------------------------------------------ *
+   * partials/account-menu.ejs — public navbar account area
+   *
+   * Renders the logged-in profile dropdown, or the logged-out Log In /
+   * Book a Service buttons. Uses the app-wide locals provided by the
+   * res.locals middleware: currentUser, isProvider, dashboardHref.
+   *
+   * Pass a unique `menuId` when including more than once per page
+   * (e.g. desktop bar + mobile drawer) to avoid duplicate element ids.
+   * ------------------------------------------------------------------ */
+  const menuId = locals.menuId || "account-menu";
+%>
+<% if (currentUser) { %>
+<div class="profile-dropdown" data-dropdown>
+  <button class="profile-trigger" type="button" data-dropdown-toggle
+          aria-haspopup="true" aria-expanded="false" aria-controls="<%= menuId %>">
+    <span class="avatar avatar--sm avatar--<%= isProvider ? 'blue' : 'indigo' %>" aria-hidden="true"><%= currentUser.initials %></span>
+    <span class="profile-trigger__meta">
+      <span class="profile-trigger__name"><%= currentUser.fullName %></span>
+      <span class="profile-trigger__role"><%= currentUser.roleLabel %></span>
+    </span>
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m6 9 6 6 6-6"/>
+    </svg>
+  </button>
+
+  <ul class="dropdown-menu" id="<%= menuId %>" role="menu">
+    <li><h6 class="dropdown-header">Signed in as <%= currentUser.email %></h6></li>
+    <% if (isProvider) { %>
+    <li><a class="dropdown-item" role="menuitem" href="/provider/dashboard">Provider Dashboard</a></li>
+    <li><a class="dropdown-item" role="menuitem" href="/provider/dashboard#earnings">Earnings &amp; Payouts</a></li>
+    <% } else { %>
+    <li><a class="dropdown-item" role="menuitem" href="<%= dashboardHref %>">My Dashboard</a></li>
+    <li><a class="dropdown-item" role="menuitem" href="/jobs/new">Book a Service</a></li>
+    <% } %>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" role="menuitem" href="/logout">Log Out</a></li>
+  </ul>
+</div>
+<% } else { %>
+<a class="btn btn--ghost" href="/login">Log In</a>
+<a class="btn btn--primary" href="/signup">Book a Service</a>
+<% } %>

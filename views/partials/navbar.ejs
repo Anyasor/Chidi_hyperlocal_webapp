@@ -1,0 +1,98 @@
+<%
+  /* ------------------------------------------------------------------ *
+   * partials/navbar.ejs — responsive dashboard header
+   * Expects: user { fullName, initials, role, roleLabel, email, locationName }
+   * Optional: isOnline (boolean, provider only)
+   * Renders an active location badge plus role-conditional navigation.
+   * ------------------------------------------------------------------ */
+  const currentUser = typeof user !== "undefined" ? user : null;
+  const isProvider = currentUser && currentUser.role === "provider";
+  const online = typeof isOnline !== "undefined" ? isOnline : true;
+%>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="dash-header">
+  <div class="dash-header__inner">
+    <button class="sidebar-toggle" type="button" data-sidebar-open
+            aria-controls="sidebar" aria-expanded="false" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+    </button>
+
+    <a class="brand-link" href="/" aria-label="LocalPros home">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
+          <circle cx="12" cy="10" r="2.6"/>
+        </svg>
+      </span>
+      <span class="brand__name">Local<span class="brand__name-accent">Pros</span></span>
+    </a>
+
+    <% if (currentUser) { %>
+    <button class="location-badge hide-xs" type="button" id="location-pill"
+            data-open-modal="location-modal" aria-haspopup="dialog" aria-label="Change service location">
+      <span aria-hidden="true">📍</span>
+      <span class="location-badge__label" id="location-label"><%= currentUser.locationName %></span>
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m6 9 6 6 6-6"/>
+      </svg>
+    </button>
+    <% } %>
+
+    <div class="dash-header__spacer"></div>
+
+    <% if (isProvider) { %>
+    <!-- Online / offline availability -->
+    <label class="status-switch<%= online ? ' is-online' : '' %>" id="status-switch">
+      <input type="checkbox" id="status-online"<%= online ? ' checked' : '' %>>
+      <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+      <span class="status-switch__dot" aria-hidden="true"></span>
+      <span class="status-switch__text" id="status-text"><%= online ? "Online" : "Offline" %></span>
+    </label>
+
+    <a class="wallet-chip" href="#earnings">
+      <span class="wallet-chip__label">Wallet</span>
+      <strong>₦85,000</strong>
+    </a>
+    <% } %>
+
+    <button class="icon-btn" type="button" data-notifications aria-label="Notifications">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+        <path d="M13.7 21a2 2 0 0 1-3.4 0"/>
+      </svg>
+      <span class="badge-count" id="notif-badge"><%= isProvider ? "4" : "3" %></span>
+    </button>
+
+    <% if (currentUser) { %>
+    <div class="dropdown" data-dropdown>
+      <button class="profile-trigger" type="button" data-dropdown-toggle
+              aria-haspopup="true" aria-expanded="false" aria-controls="profile-menu">
+        <span class="avatar avatar--sm avatar--<%= isProvider ? 'blue' : 'indigo' %>" aria-hidden="true"><%= currentUser.initials %></span>
+        <span class="profile-trigger__meta">
+          <span class="profile-trigger__name"><%= currentUser.fullName %></span>
+          <span class="profile-trigger__role"><%= currentUser.roleLabel %></span>
+        </span>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6"/>
+        </svg>
+      </button>
+      <ul class="dropdown-menu" id="profile-menu" role="menu">
+        <li><h6 class="dropdown-header">Signed in as <%= currentUser.email %></h6></li>
+        <% if (isProvider) { %>
+        <li><a class="dropdown-item" role="menuitem" href="#profile">Profile &amp; Verification</a></li>
+        <li><a class="dropdown-item" role="menuitem" href="#earnings">Earnings &amp; Payouts</a></li>
+        <% } else { %>
+        <li><a class="dropdown-item" role="menuitem" href="#account">Account Settings</a></li>
+        <li><a class="dropdown-item" role="menuitem" href="#payments">Payment Methods</a></li>
+        <% } %>
+        <li><a class="dropdown-item" role="menuitem" href="#" data-demo>Help &amp; Support</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item" role="menuitem" href="/logout">Log Out</a></li>
+      </ul>
+    </div>
+    <% } %>
+  </div>
+</header>
