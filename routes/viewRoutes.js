@@ -50,9 +50,9 @@ const JOB_META = {
 
 /* ------------------------------------------------------------------ helpers */
 
-/** Best-effort current user id: passport session → legacy cookie → query. */
+/** Best-effort current user id from the authenticated session. */
 function currentUserId(req) {
-  return (req.user && req.user.id) || req.session?.userId || req.query?.userId || null;
+  return (req.user && req.user.id) || req.session?.userId || null;
 }
 
 /** DB job_status enum → template pill label + bookings filter bucket.

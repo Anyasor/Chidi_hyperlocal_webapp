@@ -8,7 +8,7 @@
  */
 import "dotenv/config";
 import path from "path";
-import { fileURLToPath } from "url";
+import { fileURLToPath, pathToFileURL } from "url";
 import http from "http";
 import express from "express";
 import session from "express-session";
@@ -38,7 +38,50 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+
+/* ------------------------------------------------------------------ session
+   The session middleware is shared between Express and Socket.IO, so a socket
+   handshake carries the same login cookie. */
+const sessionMiddleware = session({
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+  },
+});
+
+/* ------------------------------------------------------------------ socket.io
+   Only same-origin (or explicitly allow-listed) origins may open a socket, and
+   only authenticated sessions are accepted. Booking rooms arrive in Phase 2. */
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+/** True when a browser Origin is the request host itself, or is allow-listed. */
+function originAllowed(req, origin) {
+  if (!origin) return true; // non-browser clients send no Origin header
+  if (allowedOrigins.length) return allowedOrigins.includes(origin);
+  try {
+    const host = (req.headers["x-forwarded-host"] || req.headers.host || "")
+      .split(",")[0]
+      .trim();
+    return Boolean(host) && new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+const io = new Server(server, {
+  cors: {
+    origin: allowedOrigins.length ? allowedOrigins : false,
+    credentials: true,
+  },
+});
 
 /* ------------------------------------------------------------------ view engine */
 app.set("view engine", "ejs");
@@ -51,21 +94,26 @@ app.use(express.static(path.join(__dirname, "public")));
 
 /* ------------------------------------------------------------------ session + auth
    Session cookie carries the login. Passport reads/writes req.user from it. */
-app.use(
-  session({
-    secret: process.env.SESSION_SECRET ,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-    },
-  })
-);
+app.use(sessionMiddleware);
 app.use(passport.initialize());
 app.use(passport.session());
+
+/* Socket.IO reuses the Express session + Passport state, then rejects any
+   connection from a disallowed origin or an unauthenticated session. */
+io.engine.use(sessionMiddleware);
+io.engine.use(passport.initialize());
+io.engine.use(passport.session());
+
+io.use((socket, next) => {
+  const origin = socket.handshake.headers.origin;
+  if (origin && !originAllowed(socket.request, origin)) {
+    return next(new Error("origin_not_allowed"));
+  }
+  if (!socket.request.user) {
+    return next(new Error("unauthorized"));
+  }
+  return next();
+});
 
 /* ------------------------------------------------------------------ view locals
    Expose the authenticated user (and related flags) to every EJS view, so the
@@ -208,7 +256,7 @@ app.post("/jobs/new", requireAuth, createJob);
 
 /* ------------------------------------------------------------------ sockets */
 io.on("connection", (socket) => {
-  console.log("socket connected:", socket.id);
+  console.log(`socket connected: ${socket.id} (user ${socket.request.user.id})`);
   socket.on("disconnect", () => console.log("socket disconnected:", socket.id));
 });
 
@@ -218,10 +266,17 @@ app.use((req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => {
-  console.log(`LocalPros running at http://localhost:${PORT}`);
-});
 
-export { app, server, io };
+// Only listen when this file is the process entry point (keeps tests importable).
+const isMain =
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isMain) {
+  server.listen(PORT, () => {
+    console.log(`LocalPros running at http://localhost:${PORT}`);
+  });
+}
+
+export { app, server, io, sessionMiddleware, originAllowed };
 
 
