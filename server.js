@@ -13,8 +13,10 @@ import http from "http";
 import express from "express";
 import helmet from "helmet";
 import session from "express-session";
+import connectPgSimple from "connect-pg-simple";
 import cookieParser from "cookie-parser";
 import { doubleCsrfProtection } from "./middleware/security.js";
+import pool from "./config/db.js";
 import { Server } from "socket.io";
 import passport from "./config/passport.js";
 import viewRoutes from "./routes/viewRoutes.js";
@@ -41,6 +43,16 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const server = http.createServer(app);
+
+/* ------------------------------------------------------------------ proxy
+   Behind a reverse proxy / PaaS, honour X-Forwarded-* so req.ip, req.protocol
+   and secure cookies work. Opt in via TRUST_PROXY (e.g. TRUST_PROXY=1, or a
+   subnet/CIDR string). Off by default. */
+if (process.env.TRUST_PROXY) {
+  const raw = process.env.TRUST_PROXY.trim();
+  const value = raw === "true" ? 1 : /^\d+$/.test(raw) ? Number(raw) : raw;
+  app.set("trust proxy", value);
+}
 
 /* ------------------------------------------------------------------ security headers
    Strict CSP: all scripts/styles/fonts are served from 'self' (Bootstrap and
@@ -72,8 +84,22 @@ app.use(
 
 /* ------------------------------------------------------------------ session
    The session middleware is shared between Express and Socket.IO, so a socket
-   handshake carries the same login cookie. */
+   handshake carries the same login cookie. Sessions are stored in PostgreSQL.
+   Tests (NODE_ENV=test) and DEMO_MODE use the in-memory store so the app runs
+   without a database. */
+const PgStore = connectPgSimple(session);
+const usePgStore =
+  process.env.NODE_ENV !== "test" && process.env.DEMO_MODE !== "true";
+const sessionStore = usePgStore
+  ? new PgStore({
+      pool,
+      tableName: "session",
+      createTableIfMissing: true,
+    })
+  : undefined;
+
 const sessionMiddleware = session({
+  store: sessionStore,
   secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
