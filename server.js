@@ -13,6 +13,8 @@ import http from "http";
 import express from "express";
 import helmet from "helmet";
 import session from "express-session";
+import cookieParser from "cookie-parser";
+import { doubleCsrfProtection } from "./middleware/security.js";
 import { Server } from "socket.io";
 import passport from "./config/passport.js";
 import viewRoutes from "./routes/viewRoutes.js";
@@ -124,6 +126,7 @@ app.use(express.static(path.join(__dirname, "public")));
 /* ------------------------------------------------------------------ session + auth
    Session cookie carries the login. Passport reads/writes req.user from it. */
 app.use(sessionMiddleware);
+app.use(cookieParser());
 app.use(passport.initialize());
 app.use(passport.session());
 
@@ -162,6 +165,29 @@ app.use((req, res, next) => {
     : "/signup";
 
   next();
+});
+
+/* ------------------------------------------------------------------ csrf
+   Protect every unsafe request (POST/PUT/PATCH/DELETE). A token is issued to
+   HTML views via res.locals.csrfToken and echoed by core.js in the
+   x-csrf-token header. Issuing a token also persists the (otherwise anonymous)
+   session so the id mixed into the token stays stable for the follow-up POST. */
+app.use(doubleCsrfProtection);
+
+app.use((req, res, next) => {
+  res.locals.csrfToken = "";
+  const wantsToken = req.method === "GET" && !req.path.startsWith("/api");
+  if (wantsToken && typeof req.csrfToken === "function") {
+    if (req.session && !req.session.csrf) req.session.csrf = 1;
+    res.locals.csrfToken = req.csrfToken();
+  }
+  next();
+});
+
+// JSON endpoint for clients that need a token without rendering a page.
+app.get("/csrf-token", (req, res) => {
+  if (req.session && !req.session.csrf) req.session.csrf = 1;
+  res.json({ csrfToken: req.csrfToken() });
 });
 
 /* ------------------------------------------------------------------ auth routes
@@ -292,6 +318,33 @@ io.on("connection", (socket) => {
 /* ------------------------------------------------------------------ errors */
 app.use((req, res) => {
   res.status(404).send("404 — Page not found");
+});
+
+// Central error handler: JSON for API/auth clients, error page otherwise.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.error("[error]", err);
+
+  const path = req.path || "";
+  const wantsJson =
+    path.startsWith("/api") ||
+    path === "/csrf-token" ||
+    ["/login", "/signup", "/logout", "/me", "/jobs/new"].includes(path) ||
+    (req.get("accept") || "").includes("application/json");
+
+  const message =
+    status === 403
+      ? "Invalid or missing CSRF token."
+      : status >= 500
+        ? "Something went wrong."
+        : err.message;
+
+  if (wantsJson) {
+    return res.status(status).json({ error: message });
+  }
+  return res.status(status).render("error", { message });
 });
 
 const PORT = process.env.PORT || 5000;

@@ -263,7 +263,7 @@
 
       fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        headers: { "Content-Type": "application/json", Accept: "application/json", ...LP.csrfHeader() },
         credentials: "same-origin",
         body: JSON.stringify(data),
       })

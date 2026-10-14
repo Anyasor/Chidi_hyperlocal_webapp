@@ -684,7 +684,7 @@
 
     fetch('/jobs/new', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(window.LP ? window.LP.csrfHeader() : {}) },
       body: JSON.stringify(payload)
     })
       .then(function (res) {

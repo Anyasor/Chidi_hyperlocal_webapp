@@ -32,6 +32,20 @@
     },
   };
 
+  /* ----------------------------------------------------------------- csrf */
+  // The server renders a per-session token into <meta name="csrf-token">.
+  // Double-submit cookie pattern: we echo it back via the x-csrf-token header
+  // on every unsafe request (POST/PUT/DELETE).
+  LP.csrfToken = () => {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute("content") || "" : "";
+  };
+
+  LP.csrfHeader = () => {
+    const token = LP.csrfToken();
+    return token ? { "x-csrf-token": token } : {};
+  };
+
   /* ------------------------------------------------------------- pub/sub */
   const listeners = Object.create(null);
 

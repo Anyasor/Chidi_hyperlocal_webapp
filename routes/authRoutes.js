@@ -5,13 +5,14 @@
 import express from 'express';
 import passport from 'passport';
 import { signup, logout, logoutRedirect, currentUser } from '../controllers/authController.js';
+import { authLimiter } from '../middleware/security.js';
 
 const router = express.Router();
 
-router.post('/signup', signup);
+router.post('/signup', authLimiter, signup);
 
 // Passport local strategy → custom callback so we can return JSON.
-router.post('/login', (req, res, next) => {
+router.post('/login', authLimiter, (req, res, next) => {
   passport.authenticate('local', (err, user, info) => {
     if (err) return next(err);
     if (!user) {
