@@ -68,7 +68,9 @@
       btn.dataset.name = cat.name;
       btn.innerHTML =
         `<span>${highlight(cat.name, q)}</span>` +
-        `<span class="suggestions__count">${cat.count} pros</span>`;
+        (LP.demoMode
+          ? `<span class="suggestions__count">${cat.count} pros</span>`
+          : "");
 
       li.appendChild(btn);
       listbox.appendChild(li);

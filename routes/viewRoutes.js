@@ -8,10 +8,10 @@
  *   GET /jobs/new           — active categories + saved customer addresses
  *
  * Every handler tries the real database first. If the data layer throws (DB
- * down, schema not applied, PostGIS missing, …) it falls back to the shared
- * mock fixtures in config/mockData.js so the pages never render broken or
- * unstyled. Database rows are mapped to the exact shape the EJS templates
- * expect (see toCustomerJob / toLead / toSchedule).
+ * down, schema not applied, PostGIS missing, …) it renders a 503 error page
+ * and logs the failure. Only when DEMO_MODE=true does it fall back to the
+ * shared mock fixtures in config/mockData.js. Database rows are mapped to the
+ * exact shape the EJS templates expect (see toCustomerJob / toLead / toSchedule).
  */
 import express from "express";
 import pool from "../config/db.js";
@@ -20,6 +20,17 @@ import { requireAuth } from "../middleware/auth.js";
 import * as mock from "../config/mockData.js";
 
 const router = express.Router();
+
+/** DEMO_MODE=true renders mock fixtures instead of a 503 when the DB fails. */
+const demoMode = process.env.DEMO_MODE === "true";
+
+/** 503 page used when the database is unavailable and DEMO_MODE is off. */
+function dbUnavailable(res, message) {
+  return res.status(503).render("error", {
+    message:
+      message || "This page is temporarily unavailable. Please try again shortly.",
+  });
+}
 
 /* All view routes require a signed-in session (redirect → /login).
    Only applied per-route below — never at router level — so public pages
@@ -274,8 +285,9 @@ router.get("/customer/dashboard", requireAuth, async (req, res) => {
       client.release();
     }
   } catch (error) {
-    console.error("[viewRoutes] /customer/dashboard fallback to mock:", error.message);
-    return renderCustomerMock(req, res);
+    console.error("[viewRoutes] /customer/dashboard failed:", error.message);
+    if (demoMode) return renderCustomerMock(req, res);
+    return dbUnavailable(res);
   }
 });
 
@@ -325,8 +337,9 @@ router.get("/provider/dashboard", requireAuth, async (req, res) => {
       formatBudget: mock.formatBudget,
     });
   } catch (error) {
-    console.error("[viewRoutes] /provider/dashboard fallback to mock:", error.message);
-    return renderProviderMock(req, res);
+    console.error("[viewRoutes] /provider/dashboard failed:", error.message);
+    if (demoMode) return renderProviderMock(req, res);
+    return dbUnavailable(res);
   }
 });
 
@@ -372,8 +385,9 @@ router.get("/jobs/new", requireAuth, async (req, res) => {
       client.release();
     }
   } catch (error) {
-    console.error("[viewRoutes] /jobs/new fallback to mock:", error.message);
-    return renderJobMock(req, res, selectedCategory);
+    console.error("[viewRoutes] /jobs/new failed:", error.message);
+    if (demoMode) return renderJobMock(req, res, selectedCategory);
+    return dbUnavailable(res);
   }
 });
 

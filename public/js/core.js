@@ -46,6 +46,14 @@
     return token ? { "x-csrf-token": token } : {};
   };
 
+  /* ------------------------------------------------------------- demo mode */
+  // The server renders <meta name="lp-demo" content="true|false">. The local
+  // search simulation is only ever used when demo mode is on.
+  LP.demoMode = (() => {
+    const meta = document.querySelector('meta[name="lp-demo"]');
+    return meta ? meta.getAttribute("content") === "true" : false;
+  })();
+
   /* ------------------------------------------------------------- pub/sub */
   const listeners = Object.create(null);
 
@@ -200,7 +208,28 @@
     };
 
     LP.searchBackend({ category: cat, location: loc }).then((data) => {
-      if (!data || !Array.isArray(data.providers)) return showSimulated();
+      if (!data || !Array.isArray(data.providers)) {
+        // Live search failed (e.g. 503). Only simulate in demo mode; otherwise
+        // report the outage honestly rather than inventing results.
+        if (LP.demoMode) return showSimulated();
+        if (status) {
+          status.style.color = "var(--danger)";
+          status.textContent =
+            "Search is temporarily unavailable — please try again in a moment.";
+        }
+        if (source === "form") {
+          LP.toast("Search is temporarily unavailable. Please try again.", { type: "error" });
+        }
+        LP.events.emit("search:run", {
+          category: cat,
+          location: loc,
+          source,
+          count: 0,
+          simulated: false,
+          error: true,
+        });
+        return;
+      }
 
       const count = Number.isFinite(data.total) ? data.total : data.providers.length;
       const radiusKm = data.query && data.query.radiusKm ? data.query.radiusKm : 3;

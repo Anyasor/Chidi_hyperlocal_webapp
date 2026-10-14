@@ -19,8 +19,10 @@
   <meta name="description" content="<%= docDescription %>">
   <%
     const csrf = typeof csrfToken !== "undefined" ? csrfToken : "";
+    const demo = typeof demoMode !== "undefined" && demoMode ? "true" : "false";
   %>
   <meta name="csrf-token" content="<%= csrf %>">
+  <meta name="lp-demo" content="<%= demo %>">
   <meta name="theme-color" content="#0f172a">
   <title><%= docTitle %></title>
 

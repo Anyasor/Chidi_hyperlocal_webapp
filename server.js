@@ -44,6 +44,11 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const server = http.createServer(app);
 
+/* DEMO_MODE=true enables the mock fixtures (rendered when the database is
+   unreachable, plus the legacy /dashboard/*-mock routes). Never enabled in a
+   real deployment. */
+const demoMode = process.env.DEMO_MODE === "true";
+
 /* ------------------------------------------------------------------ proxy
    Behind a reverse proxy / PaaS, honour X-Forwarded-* so req.ip, req.protocol
    and secure cookies work. Opt in via TRUST_PROXY (e.g. TRUST_PROXY=1, or a
@@ -195,6 +200,7 @@ app.use((req, res, next) => {
   res.locals.currentUser = currentUser;
   res.locals.isAuthenticated = Boolean(currentUser);
   res.locals.isProvider = Boolean(currentUser && currentUser.role === "provider");
+  res.locals.demoMode = demoMode;
   res.locals.dashboardHref = currentUser
     ? currentUser.role === "provider"
       ? "/provider/dashboard"
@@ -295,7 +301,8 @@ app.get("/admin", requireAdmin, (req, res) => {
 /* JSON API (hero search, …). */
 app.use("/api", apiRoutes);
 
-// Keep legacy mock routes available as fallbacks if DB is not configured
+// Legacy mock routes — DEMO_MODE only (never mounted in production).
+if (demoMode) {
 app.get("/dashboard/customer-mock", (req, res) => {
   const user = { ...users.customer, initials: initials(users.customer.fullName) };
   res.render("customer-dashboard", {
@@ -342,6 +349,7 @@ app.get("/jobs/new-mock", (req, res) => {
     selectedCategory: String(req.query.category || ""),
   });
 });
+} // end DEMO_MODE mock routes
 
 // POST /jobs/new — real, validated job persistence (controllers/jobController.js).
 app.post("/jobs/new", requireAuth, createJob);

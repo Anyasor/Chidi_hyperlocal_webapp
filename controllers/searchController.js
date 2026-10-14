@@ -124,8 +124,9 @@ export async function search(req, res) {
     });
   } catch (error) {
     console.error('[search] error:', error.message);
-    // The client treats 503 as "search unavailable" and falls back to its
-    // local simulation — never a hard error page for a public hero search.
+    // Clients show an "unavailable" message for a 503. Only DEMO_MODE builds
+    // fall back to the local simulation — never a hard error page for the
+    // public hero search.
     return res.status(503).json({ error: 'Search service unavailable right now.', total: 0, providers: [] });
   }
 }
