@@ -3,7 +3,7 @@
 
 # 🏘️ LocalPros — Hyperlocal On-Demand Services Marketplace
 
-**Find, book, and pay vetted local pros — plumbers, electricians, cleaners, technicians — within minutes of home.**
+**Find and book vetted local pros — plumbers, electricians, cleaners, technicians — within minutes of home.**
 
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Express](https://img.shields.io/badge/Express-4.21-000000?logo=express&logoColor=white)](https://expressjs.com)
@@ -16,20 +16,24 @@
 
 ---
 
-LocalPros is a full-stack, server-rendered **hyperlocal services marketplace** built on Node.js, Express, EJS, PostgreSQL/PostGIS and Socket.IO. It connects **customers** who need home services with **verified nearby providers**, and gives operations teams a **Super Admin** console for KYC verification, disputes, service zones and payouts.
+## 1. Overview
+
+LocalPros is a full-stack, server-rendered **hyperlocal services marketplace** built on Node.js, Express, EJS, PostgreSQL/PostGIS and Socket.IO. It connects **customers** who need home services with **verified nearby providers**. Operations teams get a **Super Admin** console for KYC verification, disputes, service zones and payouts — this console is currently a **UI prototype, not yet backed by data**.
+
+> 💳 **Payments are not implemented.** The app lets customers post jobs and providers browse nearby leads, but there is no checkout, escrow, wallet or money movement. Any balance, earnings, escrow or payout figures shown in the UI are static prototype values.
 
 **Target users**
 
 - **Customers** — homeowners and renters who want a trusted, nearby, priced-upfront tradesperson.
-- **Providers** — plumbers, electricians, cleaners, carpenters and other specialists who want local job leads, a schedule and earnings.
-- **Admins / Ops** — teams handling provider verification, dispute resolution, zone configuration and commission payouts.
+- **Providers** — plumbers, electricians, cleaners, carpenters and other specialists who want local job leads and a schedule.
+- **Admins / Ops** — teams handling provider verification, dispute resolution, zone configuration and commission payouts (the admin console is a UI prototype; these workflows are not yet backed by data).
 
 **Key use cases**
 
 - Post a job in a 3-step wizard (service → location → schedule/budget) and track it to completion.
 - Discover **providers near you** with a PostGIS-backed hero search (category + coordinates + radius).
 - Providers see a **distance-filtered lead feed** and their **daily schedule**, using their live service radius.
-- Real-time **in-app chat** between customer and provider, plus rich dashboards and a PWA-installable mobile experience.
+- An **in-app chat interface** with a live-updating message thread (currently a client-side prototype — messages are not relayed or persisted yet), plus rich dashboards and a PWA-installable mobile experience.
 
 ---
 
@@ -46,12 +50,12 @@ LocalPros is a full-stack, server-rendered **hyperlocal services marketplace** b
 - **bcrypt password hashing** (10 salt rounds) — plain-text passwords are never stored.
 - **Role-based access control (RBAC)** — `requireAuth`, `requireRole('customer'|'provider'|'admin')` and `requireAdmin` middleware.
 - **Content-aware responses** — unauthenticated API/XHR clients receive `401`/`403` JSON, while browsers are redirected to `/login` or their own dashboard.
-- **Hardened sessions** — `httpOnly`, `sameSite=lax` cookies, `secure` in production, 7-day expiry; the session id is **regenerated on login** to prevent session fixation. `SESSION_SECRET` is **required at boot** (≥32 chars — the process exits if missing).
+- **Hardened sessions** — `httpOnly`, `sameSite=lax` cookies, `secure` in production, 7-day expiry; the session id is **regenerated on login** to prevent session fixation. `SESSION_SECRET` is **required at boot** (≥32 chars — the process exits if it is missing or shorter).
 - **CSRF protection** — `csrf-csrf` double-submit cookie bound to the session id; the token is exposed via `<meta name="csrf-token">` and `GET /csrf-token`, and echoed as `x-csrf-token` (fetch) or the `_csrf` form field. Every unsafe request (POST/PUT/PATCH/DELETE) is protected.
-- **Rate limiting** — `express-rate-limit` on `/login`, `/signup` and `/api/search`.
+- **Rate limiting** — `express-rate-limit` on `/login`, `/signup`, `/api/search` and `GET /csrf-token`.
 - **Security headers / CSP** — `helmet` with a strict Content-Security-Policy (no `unsafe-inline`); Bootstrap and Inter are self-hosted so no third-party origins are allowed.
-- **Signup validation** — name, RFC-ish email regex and a minimum 8-character password; duplicate emails return a **generic `400`** (no account enumeration).
-- **Uniform login timing** — a dummy bcrypt compare runs when the account is not found, so response time does not reveal whether an email/phone is registered.
+- **Signup validation** — name, RFC-ish email regex and a minimum 8-character password; duplicate emails return a **generic `400`** instead of a "user exists" message. This *reduces* account enumeration but does not eliminate it — the status still differs from a successful `201` (full parity needs an email-verification flow).
+- **Uniform login timing** — a dummy bcrypt compare runs when the account is not found, so login timing differences are *reduced* (not eliminated) between a registered and an unregistered email/phone.
 - **POST-only logout** — CSRF-protected, clears the session + CSRF cookies and sends `Clear-Site-Data`; there is no `GET /logout`.
 
 ### Geospatial Search & Matching
@@ -63,11 +67,11 @@ LocalPros is a full-stack, server-rendered **hyperlocal services marketplace** b
 
 ### Role-Based Dashboards & UX
 - **Customer dashboard** — bookings, filters, active-job tracker, location selector, notifications and account settings.
-- **Provider dashboard** — online/offline availability toggle, wallet/earnings chip, nearby lead feed, job stepper, radius control and today's schedule.
-- **Super Admin console** — verification (KYC) queue, dispute desk, service zones, payouts/commission and an audit log (admin role only, `noindex`).
+- **Provider dashboard** — online/offline availability toggle, nearby lead feed, job stepper, radius control and today's schedule. The wallet/earnings chip is a static UI prototype (no payments).
+- **Super Admin console** — verification (KYC) queue, dispute desk, service zones, payouts/commission and an audit log (**UI prototype, not yet backed by data**; admin role only, `noindex`).
 - **Shared EJS partials** — `head`, `navbar`, `account-menu` and `footer` with responsive, accessible markup (skip links, ARIA roles).
 - **Progressive Web App** — web manifest, installable prompt (`beforeinstallprompt`) and a **service worker** (`sw.js`) that caches only a static asset allowlist (CSS/JS/vendor/icons), **never HTML**; navigations are network-only with a static `offline.html` fallback, and caches are cleared on logout.
-- **Real-time layer** — Socket.IO server attached to the HTTP server and a Socket.IO client on every page.
+- **Real-time foundation** — a Socket.IO server is attached to the HTTP server (session-authenticated, origin-restricted) and the client library is loaded by the shared footer; live chat delivery and job-status events are not wired up yet.
 - **Location UX** — Geolocation API "Use My Location" flow plus a filterable location picker modal.
 
 ### Resilience
@@ -97,9 +101,9 @@ LocalPros is a full-stack, server-rendered **hyperlocal services marketplace** b
 | Runtime | **Node.js ≥ 22** (ES Modules — `"type": "module"`) |
 | Framework | **Express 4.21.2** |
 | Security headers | **helmet 8.3.0** — strict CSP (no `unsafe-inline`) |
-| Sessions | **express-session 1.19.0** + **connect-pg-simple 10.0.0** (PostgreSQL store; in-memory under `NODE_ENV=test` / `DEMO_MODE`) |
+| Sessions | **express-session 1.19.0** + **connect-pg-simple 10.0.0** (PostgreSQL store; in-memory under `NODE_ENV=test` / `DEMO_MODE`). Expired rows are pruned from `session` automatically every ~15 min (`pruneSessionInterval` default 900 s) |
 | CSRF | **csrf-csrf 4.0.3** (double-submit cookie bound to the session id) |
-| Rate limiting | **express-rate-limit 8.7.1** (`/login`, `/signup`, `/api/search`) |
+| Rate limiting | **express-rate-limit 8.7.1** (`/login`, `/signup`, `/api/search`, `GET /csrf-token`) |
 | Cookie parsing | **cookie-parser 1.4.7** |
 | Auth | **Passport 0.7.0** + **passport-local 1.0.0**, **bcrypt 6.0.0** |
 | Config | **dotenv 16.6.1** (`import "dotenv/config"`) |
@@ -187,27 +191,33 @@ hyperlocal_app/
 │   ├── support.mjs           # Boot app on an ephemeral port + cookie-jar fetch client
 │   ├── role.test.js          # Role whitelist
 │   ├── csrf.test.js          # CSRF rejection
+│   ├── csrf-token.test.js    # GET /csrf-token rate limiting
 │   ├── logout.test.js        # POST-only logout
 │   ├── ratelimit.test.js     # Rate limiting
+│   ├── secret.test.js        # SESSION_SECRET boot guard (child process)
 │   └── search.test.js        # Search validation + pagination
 │
-├── docs/sql/                 # Database layer
-│   ├── schema.sql            # Tables, enums, indexes, generated geography columns (PostGIS)
-│   ├── seed.sql              # Categories, demo users, addresses, sample jobs
-│   └── migrations/
-│       ├── 001_standardize_job_status.sql           # cancelled → canceled (idempotent)
-│       ├── 002_job_fields_and_provider_services.sql # jobs.photos/notes + provider_services bridge
-│       ├── 003_add_geography_columns.sql            # generated geography(Point,4326) + GiST indexes
-│       └── 004_pg_session_table.sql                 # connect-pg-simple session table
+├── docs/                     # Internal notes + database layer
+│   ├── intell.md             # Phase 0 audit — records past security weaknesses (keep this repo private)
+│   ├── intel2.md             # Phase 1 hardening report — records past security weaknesses (keep private)
+│   └── sql/
+│       ├── schema.sql        # Tables, enums, indexes, generated geography columns (PostGIS)
+│       ├── seed.sql          # Categories, demo users, addresses, sample jobs
+│       └── migrations/
+│           ├── 001_standardize_job_status.sql           # cancelled → canceled (idempotent)
+│           ├── 002_job_fields_and_provider_services.sql # jobs.photos/notes + provider_services bridge
+│           ├── 003_add_geography_columns.sql            # generated geography(Point,4326) + GiST indexes
+│           └── 004_pg_session_table.sql                 # connect-pg-simple session table
 │
 ├── review/                   # Static design prototypes (customer/provider dashboards, job post)
-├── intell.md / intel2.md     # Audit + Phase 1 hardening notes
 ├── .env                      # Local environment variables (git-ignored)
 ├── .gitignore
 ├── package.json              # Scripts, engines, dependencies
 ├── package-lock.json
 └── README.md
 ```
+
+> ⚠️ `docs/intell.md` and `docs/intel2.md` are internal audit notes. They describe **past security weaknesses** in this codebase, so **keep this repository private** (it is `UNLICENSED` / proprietary) and do not publish or fork them publicly.
 
 ---
 
@@ -253,7 +263,14 @@ SEARCH_RATE_LIMIT_MAX=30                    # optional; /api/search requests per
 CSRF_RATE_LIMIT_MAX=30                      # optional; GET /csrf-token requests per minute per IP (default 30)
 ```
 
-> ℹ️ The app uses **discrete `DB_*` variables** (see `config/db.js`) — it does **not** read a `DATABASE_URL`. `SESSION_SECRET` is **required** (≥32 characters) — the process fails fast at boot if it is missing, and there is no fallback. Set `NODE_ENV=production` **only** behind HTTPS, otherwise `secure` cookies will not be sent. When behind a proxy, set `TRUST_PROXY=1` so `express-rate-limit` and secure cookies see the real client IP/protocol.
+> ℹ️ The app uses **discrete `DB_*` variables** (see `config/db.js`) — it does **not** read a `DATABASE_URL`. `SESSION_SECRET` is **required** (≥32 characters) — the process fails fast at boot if it is missing or too short, and there is no fallback. Set `NODE_ENV=production` **only** behind HTTPS, otherwise `secure` cookies will not be sent. When behind a proxy, set `TRUST_PROXY=1` so `express-rate-limit` and secure cookies see the real client IP/protocol.
+
+> 📶 **Rate limiting behind shared IPs.** The limiters key on the client IP address, and many mobile / carrier-grade-NAT networks (and some corporate/office networks) put **thousands of users behind a single public IP**. For those users the limits apply to *everyone behind that IP collectively*, so a busy network can hit `429`s even though no single person abused anything. Tune the thresholds per deployment:
+> - `AUTH_RATE_LIMIT_MAX` — login/signup requests per 15 min per IP (default 10)
+> - `SEARCH_RATE_LIMIT_MAX` — `/api/search` requests per minute per IP (default 30)
+> - `CSRF_RATE_LIMIT_MAX` — `GET /csrf-token` requests per minute per IP (default 30)
+>
+> Set `TRUST_PROXY` correctly so the limiter sees the real client IP (not the proxy's) when the app runs behind a load balancer or reverse proxy.
 
 Optional `.env.example` for teams (not committed by default — `.env` is git-ignored):
 
@@ -268,6 +285,9 @@ DB_NAME=localpros
 DB_USER=postgres
 DB_PASSWORD=your_db_password
 SESSION_SECRET=replace_with_a_long_random_string
+AUTH_RATE_LIMIT_MAX=10
+SEARCH_RATE_LIMIT_MAX=30
+CSRF_RATE_LIMIT_MAX=30
 ```
 
 ---
@@ -311,6 +331,17 @@ psql -d localpros -f docs/sql/migrations/004_pg_session_table.sql
 > Until it is applied, those endpoints return `503` (`column u.location does not exist`).
 > `schema.sql` already defines the columns for brand-new databases, so `003` is a
 > no-op there.
+>
+> ⚠️ **Migration `003` rewrites `users`, `addresses` and `jobs`** to compute the
+> generated columns, which **takes write-blocking locks** — reads and writes to those
+> tables are blocked while it runs (a full table rewrite, not an in-place metadata
+> change). Before running it on any non-trivial dataset:
+> 1. **Take a backup** — e.g. `pg_dump -Fc -d localpros -f localpros-pre003.dump`.
+> 2. **Schedule a maintenance window** and expect the app to return errors (or be
+>    offline) for the duration.
+>
+> On a large database the rewrite can take minutes to hours depending on row count
+> and disk speed.
 
 ### 4. Configure the environment
 ```bash
@@ -332,11 +363,24 @@ The server boots at **http://localhost:5000** (or your configured `PORT`).
 
 ### 6. Run the tests
 ```bash
-npm test        # node --test — role whitelist, CSRF, rate limiting, search, logout
+npm test        # node --test — role whitelist, CSRF, rate limiting (incl. /csrf-token), search, logout, SESSION_SECRET guard
 ```
 
 The suite boots the app on an ephemeral port with an in-memory session store, so it
 needs **no database**.
+
+### 7. Creating an admin account
+There is **no admin signup path** — the app never creates admins on its own. Register a
+normal account at `/signup`, then promote that row directly in the database:
+
+```sql
+UPDATE users SET role = 'admin' WHERE email = 'ops@example.com';
+```
+
+> ⚠️ Run this **yourself, as a trusted operator, directly against the database**
+> (e.g. via `psql`). Role assignment is **never exposed through the app**: `/signup`
+> and `/login` only ever produce `customer` or `provider` accounts — `normalizeRole()`
+> whitelists exactly those two, so a crafted signup body cannot self-promote.
 
 ### Useful entry points after boot
 | URL | Purpose |
@@ -364,7 +408,7 @@ needs **no database**.
 | `POST` | `/login` | Public | Passport Local login (`identity` = email/phone + `password`); returns JSON `{ user, redirect }` or `401` |
 | `POST` | `/logout` | Auth | CSRF-protected logout — destroys session, clears cookies, returns `{ message }` (JSON) or redirects to `/?signedout=1` (browser form), with `Clear-Site-Data` |
 | `GET` | `/me` | Auth | Return the current session user, or `401` |
-| `GET` | `/csrf-token` | Public | Return `{ csrfToken }` for clients that need a token without rendering a page |
+| `GET` | `/csrf-token` | Public (rate-limited) | Return `{ csrfToken }` for clients that need a token without rendering a page |
 
 > 🔒 **CSRF:** every unsafe request (POST/PUT/PATCH/DELETE) must include the token, either as the `x-csrf-token` header (fetch/JSON) or a `_csrf` form field. Missing/forged tokens get `403`. There is **no `GET /logout`**.
 
@@ -377,8 +421,8 @@ needs **no database**.
 | `GET` | `/customer/dashboard` | Customer | DB-backed bookings + active-job tracker (falls back to mock only in DEMO_MODE; otherwise `503`) |
 | `GET` | `/provider/dashboard` | Provider | DB-backed profile, PostGIS nearby leads + today's schedule |
 | `GET` | `/jobs/new` | Auth | Job posting wizard (active categories + saved addresses) |
-| `GET` | `/messages` | Auth | In-app chat (`/messages/:bookingId` resolved client-side) |
-| `GET` | `/admin` | Admin | Super Admin operations console (verification, disputes, zones, payouts) |
+| `GET` | `/messages` | Auth | In-app chat UI (`/messages/:bookingId` resolved client-side) — **client-side prototype; messages are not yet relayed or persisted** |
+| `GET` | `/admin` | Admin | Super Admin operations console (verification, disputes, zones, payouts) — **UI prototype only, not yet backed by data** |
 
 ### Jobs
 | Method | Path | Auth | Description |
@@ -445,7 +489,7 @@ There is **no `build` script**; EJS renders on the server and `public/` is serve
 5. **WebSockets** — the app attaches **Socket.IO** to the same HTTP server; ensure the proxy/load balancer allows WebSocket upgrades on `/socket.io/`. If the public origin differs from the app origin, set `ALLOWED_ORIGINS` (comma-separated).
 6. **Sessions** — sessions are stored in **PostgreSQL** via `connect-pg-simple` (table `session`, created by migration `004`), so they survive restarts and work across instances. Under `DEMO_MODE`/`NODE_ENV=test` an in-memory store is used instead.
 7. **Static assets & PWA** — `public/` is served by Express. For CDN-fronted deployments, cache immutable assets aggressively but keep `sw.js` revalidated so service-worker updates roll out. The service worker caches **only** the static allowlist — never HTML.
-8. **Migrations** — they are idempotent (`IF NOT EXISTS` / guarded `DO` blocks), so they can be re-run safely during deploys. `003` rewrites `users`/`addresses`/`jobs` once to compute the generated geography columns.
+8. **Migrations** — they are idempotent (`IF NOT EXISTS` / guarded `DO` blocks), so they can be re-run safely during deploys. `003` **rewrites `users`/`addresses`/`jobs` once** to compute the generated geography columns and **takes locks that block reads and writes while it runs** — take a `pg_dump` backup first and run it in a maintenance window.
 9. **Health check / port** — the server logs `LocalPros running at http://localhost:<PORT>` on boot; use `GET /` as a basic liveness probe.
 10. **Security headers** — `helmet` sets a strict CSP; keep all assets same-origin (no CDN) or update the CSP before adding third-party origins.
 
