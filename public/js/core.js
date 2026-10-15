@@ -54,6 +54,31 @@
     return meta ? meta.getAttribute("content") === "true" : false;
   })();
 
+  /* ------------------------------------------------- clear caches on logout */
+  // After logout the server redirects to /?signedout=1. Ask the service worker
+  // to drop its caches (and clear them directly as a fallback), then tidy the
+  // URL so the marker doesn't linger or get bookmarked.
+  (() => {
+    if (typeof location === "undefined" || !location.search) return;
+    const params = new URLSearchParams(location.search);
+    if (params.get("signedout") !== "1") return;
+
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: "CLEAR_CACHES" });
+    }
+    if (window.caches && typeof caches.keys === "function") {
+      caches.keys().then((keys) => keys.forEach((key) => caches.delete(key)));
+    }
+
+    params.delete("signedout");
+    const qs = params.toString();
+    history.replaceState(
+      null,
+      "",
+      location.pathname + (qs ? "?" + qs : "") + location.hash
+    );
+  })();
+
   /* ------------------------------------------------------------- pub/sub */
   const listeners = Object.create(null);
 

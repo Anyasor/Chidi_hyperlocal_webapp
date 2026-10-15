@@ -99,9 +99,10 @@ export function logout(req, res, next) {
       if (destroyErr) return next(destroyErr);
       res.clearCookie('connect.sid');
       res.clearCookie(csrfCookieName);
-      // Clear the browser HTTP cache + Cache Storage (service worker) on logout.
+      // Clear the browser HTTP cache on logout (Cache Storage is cleared
+      // client-side by core.js via the ?signedout=1 redirect below).
       res.set('Clear-Site-Data', '"cache"');
-      if (req.accepts('html')) return res.redirect('/');
+      if (req.accepts('html')) return res.redirect('/?signedout=1');
       return res.json({ message: 'Logged out.' });
     });
   });
