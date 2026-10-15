@@ -250,6 +250,7 @@ DB_PASSWORD=your_db_password                # database password
 SESSION_SECRET=replace_with_a_long_random_string   # REQUIRED, >= 32 chars — the server exits if missing/short
 AUTH_RATE_LIMIT_MAX=10                      # optional; login/signup requests per 15 min per IP (default 10)
 SEARCH_RATE_LIMIT_MAX=30                    # optional; /api/search requests per minute per IP (default 30)
+CSRF_RATE_LIMIT_MAX=30                      # optional; GET /csrf-token requests per minute per IP (default 30)
 ```
 
 > ℹ️ The app uses **discrete `DB_*` variables** (see `config/db.js`) — it does **not** read a `DATABASE_URL`. `SESSION_SECRET` is **required** (≥32 characters) — the process fails fast at boot if it is missing, and there is no fallback. Set `NODE_ENV=production` **only** behind HTTPS, otherwise `secure` cookies will not be sent. When behind a proxy, set `TRUST_PROXY=1` so `express-rate-limit` and secure cookies see the real client IP/protocol.

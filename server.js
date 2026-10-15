@@ -15,7 +15,7 @@ import helmet from "helmet";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import cookieParser from "cookie-parser";
-import { doubleCsrfProtection } from "./middleware/security.js";
+import { doubleCsrfProtection, csrfLimiter } from "./middleware/security.js";
 import pool from "./config/db.js";
 import { Server } from "socket.io";
 import passport from "./config/passport.js";
@@ -228,7 +228,8 @@ app.use((req, res, next) => {
 });
 
 // JSON endpoint for clients that need a token without rendering a page.
-app.get("/csrf-token", (req, res) => {
+// Rate-limited: each issuance also persists an anonymous session row.
+app.get("/csrf-token", csrfLimiter, (req, res) => {
   if (req.session && !req.session.csrf) req.session.csrf = 1;
   res.json({ csrfToken: req.csrfToken() });
 });

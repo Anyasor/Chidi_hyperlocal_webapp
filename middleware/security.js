@@ -52,3 +52,13 @@ export const searchLimiter = rateLimit({
   legacyHeaders: false,
   handler: tooMany,
 });
+
+/** CSRF token endpoint — cheap, but caps token harvesting and the anonymous
+    session rows each token issuance persists. */
+export const csrfLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: Number(process.env.CSRF_RATE_LIMIT_MAX) || 30,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  handler: tooMany,
+});
