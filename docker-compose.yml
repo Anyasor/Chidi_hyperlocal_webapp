@@ -1,0 +1,32 @@
+# LocalPros · portable PostGIS integration-test database
+# ---------------------------------------------------------------------------
+# Optional: only needed when you do NOT already have a PostgreSQL server with
+# PostGIS. The integration tests use the `localpros_test` database on the
+# server described by TEST_DB_* (falling back to DB_HOST/DB_PORT/DB_USER/
+# DB_PASSWORD). They never touch the application database (DB_NAME).
+#
+#   docker compose up -d
+#   export TEST_DB_HOST=localhost
+#   export TEST_DB_PORT=55432
+#   export TEST_DB_USER=postgres
+#   export TEST_DB_PASSWORD=postgres
+#   npm test
+#
+# The container listens on 55432 so it never clashes with a local PostgreSQL.
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    container_name: localpros-test-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    tmpfs:
+      - /var/lib/postgresql/data
