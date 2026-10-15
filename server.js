@@ -151,7 +151,7 @@ const io = new Server(server, {
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
   console.error(
     "[config] SESSION_SECRET is missing or shorter than 32 characters. " +
-      "Set a long random value in your environment (see .env.example)."
+      "Set a long random value in your environment before starting the server."
   );
   process.exit(1);
 }
