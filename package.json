@@ -7,7 +7,12 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:integration": "node --test tests/integration/",
+    "migrate": "node-pg-migrate",
+    "migrate:up": "node-pg-migrate up -f node-pg-migrate.config.cjs --envPath .env",
+    "migrate:down": "node-pg-migrate down -f node-pg-migrate.config.cjs --envPath .env",
+    "migrate:create": "node-pg-migrate create -f node-pg-migrate.config.cjs --migration-file-language sql"
   },
   "engines": {
     "node": ">=22"
@@ -23,6 +28,7 @@
     "express-rate-limit": "^8.7.1",
     "express-session": "^1.19.0",
     "helmet": "^8.3.0",
+    "node-pg-migrate": "^7.9.1",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
     "pg": "^8.23.1",
