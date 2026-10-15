@@ -33,20 +33,32 @@ const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 const isValidLat = (n) => Number.isFinite(n) && n >= -90 && n <= 90;
 const isValidLng = (n) => Number.isFinite(n) && n >= -180 && n <= 180;
 
-export async function search(req, res) {
-  const categoryInput = String(req.query.category || '').trim();
-  const radiusKm = clamp(toNum(req.query.radius, DEFAULT_RADIUS_KM), 1, MAX_RADIUS_KM);
-  const lat = toNum(req.query.lat);
-  const lng = toNum(req.query.lng);
+/**
+ * Normalize/validate the query string. Pure and side-effect free so it can be
+ * unit tested without a database. `limit` is capped at MAX_PAGE_SIZE and
+ * `page` is 1-based; `offset` is derived.
+ */
+export function parseSearchParams(query = {}) {
+  const categoryInput = String(query.category || '').trim();
+  const radiusKm = clamp(toNum(query.radius, DEFAULT_RADIUS_KM), 1, MAX_RADIUS_KM);
+  const lat = toNum(query.lat);
+  const lng = toNum(query.lng);
   const hasCoords = isValidLat(lat) && isValidLng(lng);
 
-  const page = Math.max(1, Math.trunc(toNum(req.query.page, 1)));
+  const page = Math.max(1, Math.trunc(toNum(query.page, 1)));
   const limit = clamp(
-    Math.trunc(toNum(req.query.limit, DEFAULT_PAGE_SIZE)),
+    Math.trunc(toNum(query.limit, DEFAULT_PAGE_SIZE)),
     1,
     MAX_PAGE_SIZE
   );
   const offset = (page - 1) * limit;
+
+  return { categoryInput, radiusKm, lat, lng, hasCoords, page, limit, offset };
+}
+
+export async function search(req, res) {
+  const { categoryInput, radiusKm, lat, lng, hasCoords, page, limit, offset } =
+    parseSearchParams(req.query);
 
   try {
     // 1) Normalize the requested category to a real service_categories row.
