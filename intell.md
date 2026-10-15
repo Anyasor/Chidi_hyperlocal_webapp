@@ -95,16 +95,19 @@ Working notes for the hardening effort. One section per phase.
 
 ## Phase 1 — Security and correctness
 
-_Not started._ Planned scope:
-1. Fix audit failures (role whitelist confirm, ownership checks, Socket.IO auth).
-2. `helmet` + CSP allowing only needed CDNs; SRI on CDN tags.
-3. CSRF (`csrf-csrf`) + `express-rate-limit` on `/login`, `/signup`, `/api/search`.
-4. Logout POST-only; non-enumerable signup/login errors.
-5. `connect-pg-simple` session store; set `trust proxy` for production.
-6. Gate mock fallbacks behind `DEMO_MODE=true`; production → 503 page + logged error; remove client search simulation in prod.
-7. Cap search radius at 50 km, validate coordinate ranges, paginate results.
-8. `sw.js` caches only the static shell, never authenticated HTML; clear caches on logout.
-9. Remove unused `jsonwebtoken`; set `engines.node >= 22`.
+_Done on branch `hardening/phase-1` (no push). One commit per item + a tests commit._
+
+1. Socket.IO: authenticate + same-origin session sharing (`io.engine.use`), reject unauthenticated sockets, origin allowlist; removed the `?userId` identity fallback. (`d24e492`)
+2. `helmet` + strict CSP (no `unsafe-inline`); vendored Bootstrap 5.3.3 + self-hosted Inter under `public/vendor/`; removed CDN links and all inline styles/handlers. (`494bbfa`)
+3. CSRF (`csrf-csrf` double-submit) for all unsafe requests + `express-rate-limit` on `/login`, `/signup`, `/api/search`; central JSON/HTML error handler. (`0dc1510`)
+4. POST-only logout (CSRF form) with `Clear-Site-Data`; session regeneration on login; dummy bcrypt compare; `SESSION_SECRET` fail-fast; generic signup errors. (`c2e846d`)
+5. `connect-pg-simple` session store (+ SQL migration `004`); `TRUST_PROXY` env (off by default). (`6b2adeb`)
+6. Mock fallbacks gated behind `DEMO_MODE=true`; production renders a logged 503; client search simulation only in demo mode. (`98eab97`)
+7. Search pagination (`page`/`limit`, max 20) + stable ORDER BY; stored generated `geography(Point,4326)` columns + GiST indexes (migration `003`); `<->` KNN ordering. `EXPLAIN` (rolled-back txn) shows the new GiST index is used; no speedup claimed. (`99eff06`)
+8. Service worker restricted to a static allowlist (never HTML); version bump; caches cleared on logout. (`02a2b73`)
+9. Removed unused `jsonwebtoken`; `engines.node >= 22`; confirmed `.env` git-ignored. (`268e00a`)
+
+Tests (`npm test`, node:test, 19 passing): role whitelist, CSRF rejection, rate limiting, search validation/pagination, logout. (`97d8eda`)
 
 ## Phase 2 — Core marketplace integrity
 
