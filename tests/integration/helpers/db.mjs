@@ -37,6 +37,7 @@ const DROP_TEST_DB_SQL = "DROP DATABASE IF EXISTS localpros_test";
 
 const BASELINE_SQL_FILES = [
   "docs/sql/schema.sql",
+  "docs/sql/seed.sql",
   "docs/sql/migrations/001_standardize_job_status.sql",
   "docs/sql/migrations/002_job_fields_and_provider_services.sql",
   "docs/sql/migrations/003_add_geography_columns.sql",
@@ -158,11 +159,21 @@ export async function setupTestDatabase() {
     await client.end();
   }
 
-  await runner({
+  await runMigrations({ direction: "up" });
+}
+
+/**
+ * Run node-pg-migrate against the test database.
+ * @param {{direction?: "up"|"down", count?: number}} [options]
+ */
+export async function runMigrations({ direction = "up", count } = {}) {
+  assertSafeTarget(TEST_DB_NAME);
+  return runner({
     databaseUrl: testDbSettings(),
     dir: path.join(PROJECT_ROOT, "migrations"),
     migrationsTable: "pgmigrations",
-    direction: "up",
+    direction,
+    count,
     singleTransaction: true,
     verbose: false,
     logger: { debug() {}, info() {}, warn() {}, error() {} },
