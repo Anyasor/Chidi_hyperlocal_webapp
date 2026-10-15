@@ -5,7 +5,7 @@
 
 **Find, book, and pay vetted local pros — plumbers, electricians, cleaners, technicians — within minutes of home.**
 
-[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Express](https://img.shields.io/badge/Express-4.21-000000?logo=express&logoColor=white)](https://expressjs.com)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-PostGIS-4169E1?logo=postgresql&logoColor=white)](https://postgis.net)
 [![EJS](https://img.shields.io/badge/EJS-3.1-B4CA65)](https://ejs.co)
@@ -46,26 +46,33 @@ LocalPros is a full-stack, server-rendered **hyperlocal services marketplace** b
 - **bcrypt password hashing** (10 salt rounds) — plain-text passwords are never stored.
 - **Role-based access control (RBAC)** — `requireAuth`, `requireRole('customer'|'provider'|'admin')` and `requireAdmin` middleware.
 - **Content-aware responses** — unauthenticated API/XHR clients receive `401`/`403` JSON, while browsers are redirected to `/login` or their own dashboard.
-- **Hardened sessions** — `httpOnly`, `sameSite=lax` cookies, `secure` in production, 7-day expiry.
-- **Signup validation** — name, RFC-ish email regex and a minimum 8-character password; duplicate emails return `409`.
+- **Hardened sessions** — `httpOnly`, `sameSite=lax` cookies, `secure` in production, 7-day expiry; the session id is **regenerated on login** to prevent session fixation. `SESSION_SECRET` is **required at boot** (≥32 chars — the process exits if missing).
+- **CSRF protection** — `csrf-csrf` double-submit cookie bound to the session id; the token is exposed via `<meta name="csrf-token">` and `GET /csrf-token`, and echoed as `x-csrf-token` (fetch) or the `_csrf` form field. Every unsafe request (POST/PUT/PATCH/DELETE) is protected.
+- **Rate limiting** — `express-rate-limit` on `/login`, `/signup` and `/api/search`.
+- **Security headers / CSP** — `helmet` with a strict Content-Security-Policy (no `unsafe-inline`); Bootstrap and Inter are self-hosted so no third-party origins are allowed.
+- **Signup validation** — name, RFC-ish email regex and a minimum 8-character password; duplicate emails return a **generic `400`** (no account enumeration).
+- **Uniform login timing** — a dummy bcrypt compare runs when the account is not found, so response time does not reveal whether an email/phone is registered.
+- **POST-only logout** — CSRF-protected, clears the session + CSRF cookies and sends `Clear-Site-Data`; there is no `GET /logout`.
 
 ### Geospatial Search & Matching
-- **PostGIS-powered hero search** (`GET /api/search?category=&lat=&lng=&radius=`) using `ST_DWithin` (geography, meters) for radius filtering and `ST_DistanceSphere` for great-circle distance ordering.
-- **Nearby-job matching** (`getNearbyJobs`) for provider lead feeds — pending jobs within the provider's service radius, sorted by distance.
-- **GiST spatial indexes** on user, address and job coordinates.
-- **Graceful degradation** — unknown categories return `matched: false`, and search failures return `503` so the client can fall back to a local simulation.
+- **PostGIS-powered hero search** (`GET /api/search?category=&lat=&lng=&radius=&page=&limit=`) using `ST_DWithin` (geography, meters) for radius filtering and the GiST-index-backed KNN operator `<->` for distance ordering.
+- **Generated geography columns** — `users`, `addresses` and `jobs` carry a stored generated `geography(Point,4326)` `location` column with a GiST index (migration `003`); queries filter on it directly and order with `<->`.
+- **Pagination** — `page` (1-based) and `limit` (max **20**, default 10) with a stable `ORDER BY` (ties broken by id); the response includes `total` and `hasMore`.
+- **Nearby-job matching** (`getNearbyJobs`) for provider lead feeds — pending jobs within the provider's service radius, sorted by distance via `<->`.
+- **Graceful degradation** — unknown categories return `matched: false`; search failures return `503`. The client only falls back to its local simulation in **demo mode** — otherwise it shows an honest "unavailable" message.
 
 ### Role-Based Dashboards & UX
 - **Customer dashboard** — bookings, filters, active-job tracker, location selector, notifications and account settings.
 - **Provider dashboard** — online/offline availability toggle, wallet/earnings chip, nearby lead feed, job stepper, radius control and today's schedule.
 - **Super Admin console** — verification (KYC) queue, dispute desk, service zones, payouts/commission and an audit log (admin role only, `noindex`).
 - **Shared EJS partials** — `head`, `navbar`, `account-menu` and `footer` with responsive, accessible markup (skip links, ARIA roles).
-- **Progressive Web App** — web manifest, installable prompt (`beforeinstallprompt`) and a **network-first service worker** (`sw.js`) with an offline shell.
+- **Progressive Web App** — web manifest, installable prompt (`beforeinstallprompt`) and a **service worker** (`sw.js`) that caches only a static asset allowlist (CSS/JS/vendor/icons), **never HTML**; navigations are network-only with a static `offline.html` fallback, and caches are cleared on logout.
 - **Real-time layer** — Socket.IO server attached to the HTTP server and a Socket.IO client on every page.
 - **Location UX** — Geolocation API "Use My Location" flow plus a filterable location picker modal.
 
 ### Resilience
-- **DB-first, mock-fallback rendering** — dashboard and job routes query PostgreSQL/PostGIS first and transparently fall back to shared fixtures in `config/mockData.js`, so pages never render broken.
+- **DB-first rendering with a demo-only fallback** — dashboard and job routes query PostgreSQL/PostGIS first. When the database is unreachable they render a `503` error page and log the failure, **unless `DEMO_MODE=true`**, in which case they fall back to shared fixtures in `config/mockData.js`. The explicit `/dashboard/*-mock` and `/jobs/new-mock` routes are only mounted in demo mode.
+- **Real demo mode** — `DEMO_MODE=true` also switches sessions to the in-memory store and enables the client-side search simulation, so the app can run with no database at all.
 
 ---
 
@@ -75,45 +82,50 @@ LocalPros is a full-stack, server-rendered **hyperlocal services marketplace** b
 | Concern | Technology |
 | --- | --- |
 | Templating engine | **EJS 3.1** (`views/*.ejs`, `views/partials/*.ejs`) |
-| UI framework / CSS | **Bootstrap 5.3.3** (CDN) + hand-written CSS |
-| Styling / design system | `tokens.css`, `styles.css`, `navbar.css`, `dashboard.css`, `job.css`, `chat.css`, `auth.css`, `admin.css` |
-| Fonts | **Inter** via Google Fonts |
+| UI framework / CSS | **Bootstrap 5.3.3** (vendored under `public/vendor/bootstrap/`) + hand-written CSS |
+| Styling / design system | `tokens.css`, `styles.css`, `navbar.css`, `dashboard.css`, `job.css`, `chat.css`, `auth.css`, `admin.css`, `error.css`, `offline.css` |
+| Fonts | **Inter**, self-hosted (`public/vendor/inter/`) |
 | Client-side JS | Vanilla ES5/ES6 modules (`core.js`, `nav.js`, `location.js`, `search.js`, `carousel.js`, `pwa.js`, `main.js`, `auth.js`, `dashboard.js`, `job.js`, `chat.js`, `admin.js`) |
 | Real-time client | Socket.IO client (`/socket.io/socket.io.js`) |
-| PWA | `manifest.webmanifest`, `sw.js` service worker, app icons (192/512/SVG) |
+| PWA | `manifest.webmanifest`, `sw.js` service worker (static-asset allowlist), `offline.html`, app icons (192/512/SVG) |
 | Browser APIs | Geolocation API, `beforeinstallprompt`, Fetch/XHR, Web Storage |
+| Security | `helmet` strict CSP — **no `unsafe-inline`** and no third-party origins (all assets are same-origin) |
 
 ### Backend
 | Concern | Technology |
 | --- | --- |
-| Runtime | **Node.js ≥ 18** (ES Modules — `"type": "module"`) |
+| Runtime | **Node.js ≥ 22** (ES Modules — `"type": "module"`) |
 | Framework | **Express 4.21.2** |
-| Sessions | **express-session 1.19.0** (in-memory store by default) |
+| Security headers | **helmet 8.3.0** — strict CSP (no `unsafe-inline`) |
+| Sessions | **express-session 1.19.0** + **connect-pg-simple 10.0.0** (PostgreSQL store; in-memory under `NODE_ENV=test` / `DEMO_MODE`) |
+| CSRF | **csrf-csrf 4.0.3** (double-submit cookie bound to the session id) |
+| Rate limiting | **express-rate-limit 8.7.1** (`/login`, `/signup`, `/api/search`) |
+| Cookie parsing | **cookie-parser 1.4.7** |
 | Auth | **Passport 0.7.0** + **passport-local 1.0.0**, **bcrypt 6.0.0** |
 | Config | **dotenv 16.6.1** (`import "dotenv/config"`) |
-| Real-time | **Socket.IO 4.8.1** (attached to an `http` server) |
-| Declared dependency (reserved) | **jsonwebtoken 9.0.3** — present in `package.json`; the app currently uses session cookies, not JWTs |
-| Middleware | `express.urlencoded`, `express.json`, `express.static`, custom `middleware/auth.js` |
+| Real-time | **Socket.IO 4.8.1** — shares the Express session; unauthenticated sockets and disallowed origins are rejected |
+| Middleware | `express.urlencoded`, `express.json`, `express.static`, `helmet`, `cookie-parser`, `express-rate-limit`, CSRF, custom `middleware/auth.js` + `middleware/security.js` |
 
 ### Database
 | Concern | Technology |
 | --- | --- |
 | Engine | **PostgreSQL** |
-| Spatial extension | **PostGIS** (`CREATE EXTENSION IF NOT EXISTS postgis`) — `ST_DWithin`, `ST_DistanceSphere`, `ST_MakePoint`, GiST indexes |
+| Spatial extension | **PostGIS** (`CREATE EXTENSION IF NOT EXISTS postgis`) — `ST_DWithin`, `<->` (KNN), `ST_MakePoint`, `ST_SetSRID`, generated `geography` columns, GiST indexes |
 | Client / driver | **`pg` 8.23.1** (node-postgres connection `Pool`) — *no ORM; hand-written parameterized SQL* |
-| Schema | `docs/sql/schema.sql` — `users`, `addresses`, `jobs`, `service_categories`, `provider_services` |
+| Schema | `docs/sql/schema.sql` — `users`, `addresses`, `jobs`, `service_categories`, `provider_services`; generated `location geography(Point,4326)` columns + GiST indexes |
+| Session store | `session` table (created by migration `004` / `connect-pg-simple`) |
 | Enums | `user_role` (`customer`, `provider`, `admin`), `job_status` (`pending`, `accepted`, `assigned`, `in_progress`, `completed`, `canceled`) |
 | Seed data | `docs/sql/seed.sql` |
-| Migrations | `docs/sql/migrations/001_standardize_job_status.sql`, `002_job_fields_and_provider_services.sql` |
+| Migrations | `docs/sql/migrations/001_standardize_job_status.sql`, `002_job_fields_and_provider_services.sql`, `003_add_geography_columns.sql`, `004_pg_session_table.sql` (all idempotent) |
 
 ### APIs & Services
 | Concern | Technology / Service |
 | --- | --- |
 | Geospatial queries | PostGIS spatial functions (server-side) |
 | Client geolocation | Browser **Geolocation API** (`js/location.js`) |
-| CDN assets | **jsDelivr** (Bootstrap CSS/JS), **Google Fonts** (Inter) |
+| Static assets | **All self-hosted** under `public/` (Bootstrap 5.3.3, Inter) — no CDN requests, so the CSP allows only `'self'` |
 | Real-time transport | Socket.IO over the same HTTP server (`/socket.io/`) |
-| Data access API | Internal JSON endpoints (`GET /api/search`, `POST /signup`, `POST /login`, `GET /me`) — no third-party REST APIs are wired in |
+| Data access API | Internal JSON endpoints (`GET /api/search`, `POST /signup`, `POST /login`, `POST /logout`, `GET /csrf-token`, `GET /me`) — no third-party REST APIs are wired in |
 
 ---
 
@@ -121,32 +133,34 @@ LocalPros is a full-stack, server-rendered **hyperlocal services marketplace** b
 
 ```
 hyperlocal_app/
-├── server.js                 # Express + Socket.IO entry point; mounts routes, session,
-│                             # view locals, 404 handler and starts the HTTP server
+├── server.js                 # Express + Socket.IO entry point; helmet/CSP, PostgreSQL-backed
+│                             # sessions, CSRF, rate limiting, route mounting, view locals,
+│                             # central error + 404 handlers, HTTP server bootstrap
 │
 ├── config/                   # Configuration & shared fixtures
 │   ├── db.js                 # PostgreSQL connection Pool (reads DB_* env vars)
-│   ├── passport.js           # Passport Local strategy (email/phone + bcrypt) + session (de)serialisation
+│   ├── passport.js           # Passport Local strategy (email/phone + bcrypt, timing-equalised)
 │   └── mockData.js           # Demo fixtures + template helpers (formatNaira, toTemplateUser, selectActiveJob…)
 │
 ├── controllers/              # Request handlers (business logic)
-│   ├── authController.js     # POST /signup, POST/GET /logout, GET /me
+│   ├── authController.js     # POST /signup, POST /logout, GET /me (normalizeRole helper)
 │   ├── jobController.js      # POST /jobs/new — validates & persists jobs
-│   ├── searchController.js   # GET /api/search — PostGIS provider search
+│   ├── searchController.js   # GET /api/search — PostGIS provider search (+ parseSearchParams)
 │   └── spatialController.js  # getNearbyJobs() — PostGIS nearby pending jobs
 │
 ├── middleware/
-│   └── auth.js               # requireAuth / requireRole / requireAdmin / attachUser (RBAC)
+│   ├── auth.js               # requireAuth / requireRole / requireAdmin / attachUser (RBAC)
+│   └── security.js           # CSRF (double-submit) + express-rate-limit limiters
 │
 ├── routes/                   # Express routers
-│   ├── authRoutes.js         # /signup, /login, /logout, /me
-│   ├── viewRoutes.js         # DB-backed dashboards + job wizard (mock fallback)
-│   └── apiRoutes.js          # /api JSON endpoints
+│   ├── authRoutes.js         # /signup, /login, /logout (POST), /me
+│   ├── viewRoutes.js         # DB-backed dashboards + job wizard (DEMO_MODE fallback)
+│   └── apiRoutes.js          # /api JSON endpoints (rate-limited)
 │
 ├── views/                    # EJS templates (server-rendered)
 │   ├── partials/
-│   │   ├── head.ejs          # <head>, meta, fonts, stylesheets
-│   │   ├── navbar.ejs        # Dashboard header (location pill, online switch, profile menu)
+│   │   ├── head.ejs          # <head>, meta (CSRF + demo mode), vendored fonts/stylesheets
+│   │   ├── navbar.ejs        # Dashboard header (location pill, online switch, profile menu + logout form)
 │   │   ├── account-menu.ejs  # Public navbar account dropdown / CTA buttons
 │   │   └── footer.ejs        # Shared footer + page script includes
 │   ├── index.ejs             # Public landing page
@@ -160,21 +174,34 @@ hyperlocal_app/
 │   └── error.ejs             # Error page
 │
 ├── public/                   # Static assets served by express.static
-│   ├── css/                  # tokens, styles, navbar, dashboard, job, chat, auth, admin
+│   ├── css/                  # tokens, styles, navbar, dashboard, job, chat, auth, admin, error, offline
 │   ├── js/                   # core, nav, location, search, carousel, pwa, main,
 │   │                         # auth, dashboard, job, chat, admin
+│   ├── vendor/               # Self-hosted Bootstrap 5.3.3 + Inter (no CDN)
 │   ├── assets/icons/         # favicon.svg, icon-192.png, icon-512.png
 │   ├── manifest.webmanifest  # PWA manifest
-│   └── sw.js                 # Network-first service worker (versioned cache)
+│   ├── offline.html          # Static offline fallback for navigations
+│   └── sw.js                 # Service worker — static-asset allowlist only
+│
+├── tests/                    # node:test suite (no third-party test tooling)
+│   ├── support.mjs           # Boot app on an ephemeral port + cookie-jar fetch client
+│   ├── role.test.js          # Role whitelist
+│   ├── csrf.test.js          # CSRF rejection
+│   ├── logout.test.js        # POST-only logout
+│   ├── ratelimit.test.js     # Rate limiting
+│   └── search.test.js        # Search validation + pagination
 │
 ├── docs/sql/                 # Database layer
-│   ├── schema.sql            # Tables, enums, indexes (PostGIS)
+│   ├── schema.sql            # Tables, enums, indexes, generated geography columns (PostGIS)
 │   ├── seed.sql              # Categories, demo users, addresses, sample jobs
 │   └── migrations/
-│       ├── 001_standardize_job_status.sql          # cancelled → canceled (idempotent)
-│       └── 002_job_fields_and_provider_services.sql # jobs.photos/notes + provider_services bridge
+│       ├── 001_standardize_job_status.sql           # cancelled → canceled (idempotent)
+│       ├── 002_job_fields_and_provider_services.sql # jobs.photos/notes + provider_services bridge
+│       ├── 003_add_geography_columns.sql            # generated geography(Point,4326) + GiST indexes
+│       └── 004_pg_session_table.sql                 # connect-pg-simple session table
 │
 ├── review/                   # Static design prototypes (customer/provider dashboards, job post)
+├── intell.md / intel2.md     # Audit + Phase 1 hardening notes
 ├── .env                      # Local environment variables (git-ignored)
 ├── .gitignore
 ├── package.json              # Scripts, engines, dependencies
@@ -189,7 +216,7 @@ hyperlocal_app/
 ### System requirements
 | Requirement | Version / Notes |
 | --- | --- |
-| **Node.js** | `>= 18` (declared in `package.json` `engines`) |
+| **Node.js** | `>= 22` (declared in `package.json` `engines`) |
 | **npm** | Ships with Node.js |
 | **PostgreSQL** | A running instance (local or hosted) |
 | **PostGIS** | Installed and enabled — required for search and nearby-job matching |
@@ -198,7 +225,7 @@ hyperlocal_app/
 Enable PostGIS on your database (the schema also attempts this):
 
 ```bash
-psql -d chideHyperlocal -c "CREATE EXTENSION IF NOT EXISTS postgis;"
+psql -d localpros -c "CREATE EXTENSION IF NOT EXISTS postgis;"
 ```
 
 ### Environment variables
@@ -207,7 +234,10 @@ Create a `.env` file in the project root (`hyperlocal_app/.env`). The app loads 
 ```dotenv
 # ---- Server ----
 PORT=5000                                   # HTTP port (defaults to 5000)
-NODE_ENV=development                        # set to "production" to enable secure (HTTPS-only) cookies
+NODE_ENV=development                        # "production" enables secure (HTTPS-only) cookies + HTTPS upgrades
+TRUST_PROXY=                                # set to 1 (or a CIDR/subnet) when behind a reverse proxy, so req.ip/X-Forwarded-* are honoured
+DEMO_MODE=                                  # "true" runs without a database (mock fixtures + in-memory sessions). Never enable in production.
+ALLOWED_ORIGINS=                            # optional comma-separated allowlist for Socket.IO / browser origins
 
 # ---- PostgreSQL / PostGIS ----
 DB_HOST=localhost                           # DB host
@@ -216,17 +246,21 @@ DB_NAME=localpros                           # database name
 DB_USER=postgres                            # database user
 DB_PASSWORD=your_db_password                # database password
 
-# ---- Sessions ----
-SESSION_SECRET=replace_with_a_long_random_string
+# ---- Sessions / security ----
+SESSION_SECRET=replace_with_a_long_random_string   # REQUIRED, >= 32 chars — the server exits if missing/short
+AUTH_RATE_LIMIT_MAX=10                      # optional; login/signup requests per 15 min per IP (default 10)
+SEARCH_RATE_LIMIT_MAX=30                    # optional; /api/search requests per minute per IP (default 30)
 ```
 
-> ℹ️ The app uses **discrete `DB_*` variables** (see `config/db.js`) — it does **not** read a `DATABASE_URL`. `SESSION_SECRET` is required for signing session cookies. Set `NODE_ENV=production` **only** behind HTTPS, otherwise `secure` cookies will not be sent.
+> ℹ️ The app uses **discrete `DB_*` variables** (see `config/db.js`) — it does **not** read a `DATABASE_URL`. `SESSION_SECRET` is **required** (≥32 characters) — the process fails fast at boot if it is missing, and there is no fallback. Set `NODE_ENV=production` **only** behind HTTPS, otherwise `secure` cookies will not be sent. When behind a proxy, set `TRUST_PROXY=1` so `express-rate-limit` and secure cookies see the real client IP/protocol.
 
 Optional `.env.example` for teams (not committed by default — `.env` is git-ignored):
 
 ```dotenv
 PORT=5000
 NODE_ENV=development
+TRUST_PROXY=
+DEMO_MODE=
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=localpros
@@ -260,19 +294,26 @@ createdb localpros
 # Enable PostGIS (if the schema's CREATE EXTENSION is not permitted by your role)
 psql -d localpros -c "CREATE EXTENSION IF NOT EXISTS postgis;"
 
-# Apply the schema (tables, enums, PostGIS indexes) and seed data
+# Apply the schema (tables, enums, generated geography columns, PostGIS indexes) and seed data
 psql -d localpros -f docs/sql/schema.sql
 psql -d localpros -f docs/sql/seed.sql
 
-# Apply the incremental migrations
+# Apply the incremental migrations (in numeric order; all idempotent)
 psql -d localpros -f docs/sql/migrations/001_standardize_job_status.sql
 psql -d localpros -f docs/sql/migrations/002_job_fields_and_provider_services.sql
+psql -d localpros -f docs/sql/migrations/003_add_geography_columns.sql
+psql -d localpros -f docs/sql/migrations/004_pg_session_table.sql
 ```
+
+> 🧭 `003_add_geography_columns.sql` adds the stored generated `geography(Point,4326)`
+> `location` columns + GiST indexes used by `/api/search` and the provider lead feed.
+> Until it is applied, those endpoints return `503` (`column u.location does not exist`).
+> `schema.sql` already defines the columns for brand-new databases, so `003` is a
+> no-op there.
 
 ### 4. Configure the environment
 ```bash
-# Create and edit .env (see section 5)
-cp .env.example .env   # or create .env manually
+# Create .env manually (see section 5), or copy your team's .env.example if you keep one
 ```
 
 ### 5. Start the application
@@ -286,6 +327,16 @@ npm start
 
 The server boots at **http://localhost:5000** (or your configured `PORT`).
 
+> ✅ `SESSION_SECRET` must be set (≥32 characters) before the server will start.
+
+### 6. Run the tests
+```bash
+npm test        # node --test — role whitelist, CSRF, rate limiting, search, logout
+```
+
+The suite boots the app on an ephemeral port with an in-memory session store, so it
+needs **no database**.
+
 ### Useful entry points after boot
 | URL | Purpose |
 | --- | --- |
@@ -295,9 +346,9 @@ The server boots at **http://localhost:5000** (or your configured `PORT`).
 | `http://localhost:5000/customer/dashboard` | Customer dashboard (after login) |
 | `http://localhost:5000/provider/dashboard` | Provider dashboard (after login) |
 | `http://localhost:5000/jobs/new` | Post a job |
-| `http://localhost:5000/api/search?category=Plumbing&lat=9.0623&lng=7.4837&radius=5` | Geospatial provider search |
+| `http://localhost:5000/api/search?category=Plumbing&lat=9.0623&lng=7.4837&radius=5&page=1&limit=10` | Geospatial provider search (paginated) |
 
-> 🧪 **Demo mode without a database:** the mock fallbacks render automatically when the DB is unreachable, and explicit fixtures are always available at `/dashboard/customer-mock`, `/dashboard/provider-mock` and `/jobs/new-mock`.
+> 🧪 **Demo mode without a database:** start with `DEMO_MODE=true`. Mock fixtures render when the DB is unreachable, sessions use the in-memory store, and the explicit fixture routes `/dashboard/customer-mock`, `/dashboard/provider-mock` and `/jobs/new-mock` are available. **In normal operation those routes are not mounted and a DB failure renders a `503` error page** (never mock data).
 >
 > 🔑 Seeded demo accounts (`docs/sql/seed.sql`) have **no password hashes**. Sign up through `/signup` to create a login-capable account, or set a `password_hash` manually.
 
@@ -308,11 +359,13 @@ The server boots at **http://localhost:5000** (or your configured `PORT`).
 ### Authentication & account
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| `POST` | `/signup` | Public | Create a customer/provider account (bcrypt hash, then log in). JSON: `201`, `400`, `409`, `500` |
+| `POST` | `/signup` | Public | Create a customer/provider account (bcrypt hash, then log in). JSON: `201`, `400` (validation **or** duplicate — generic), `403` (bad CSRF), `500` |
 | `POST` | `/login` | Public | Passport Local login (`identity` = email/phone + `password`); returns JSON `{ user, redirect }` or `401` |
-| `POST` | `/logout` | Auth | Destroy session, clear cookie, return JSON `{ message }` |
-| `GET` | `/logout` | Auth | Browser-friendly logout → redirect to `/` |
+| `POST` | `/logout` | Auth | CSRF-protected logout — destroys session, clears cookies, returns `{ message }` (JSON) or redirects to `/?signedout=1` (browser form), with `Clear-Site-Data` |
 | `GET` | `/me` | Auth | Return the current session user, or `401` |
+| `GET` | `/csrf-token` | Public | Return `{ csrfToken }` for clients that need a token without rendering a page |
+
+> 🔒 **CSRF:** every unsafe request (POST/PUT/PATCH/DELETE) must include the token, either as the `x-csrf-token` header (fetch/JSON) or a `_csrf` form field. Missing/forged tokens get `403`. There is **no `GET /logout`**.
 
 ### Pages (server-rendered views)
 | Method | Path | Auth | Description |
@@ -320,7 +373,7 @@ The server boots at **http://localhost:5000** (or your configured `PORT`).
 | `GET` | `/` | Public | Landing page (hero search, categories, testimonials) |
 | `GET` | `/login` | Public | Sign-in page (redirects logged-in users to their dashboard) |
 | `GET` | `/signup` | Public | Registration page (redirects logged-in users to their dashboard) |
-| `GET` | `/customer/dashboard` | Customer | DB-backed bookings + active-job tracker (mock fallback) |
+| `GET` | `/customer/dashboard` | Customer | DB-backed bookings + active-job tracker (falls back to mock only in DEMO_MODE; otherwise `503`) |
 | `GET` | `/provider/dashboard` | Provider | DB-backed profile, PostGIS nearby leads + today's schedule |
 | `GET` | `/jobs/new` | Auth | Job posting wizard (active categories + saved addresses) |
 | `GET` | `/messages` | Auth | In-app chat (`/messages/:bookingId` resolved client-side) |
@@ -334,14 +387,18 @@ The server boots at **http://localhost:5000** (or your configured `PORT`).
 ### JSON API
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| `GET` | `/api/search` | Public | PostGIS provider search — query: `category`, `lat`, `lng`, `radius`. Returns `{ query, matched, total, providers[] }`; `503` when the search service is unavailable |
+| `GET` | `/api/search` | Public (rate-limited) | PostGIS provider search — query: `category`, `lat`, `lng`, `radius` (1–50 km), `page`, `limit` (max 20). Returns `{ query, matched, total, page, limit, hasMore, providers[] }`; `503` when the search service is unavailable |
 
-### Demo / mock routes
+`providers[]` items: `{ id, name, rating, verified, service_radius_km, distance_km }` (`distance_km` is `null` when no coordinates were supplied). Results are ordered by distance (`<->`) when coordinates are present, otherwise by verified → rating → id; ties are broken by id for stable pagination.
+
+### Demo / mock routes (mounted **only** when `DEMO_MODE=true`)
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/dashboard/customer-mock` | Customer dashboard rendered from static fixtures |
 | `GET` | `/dashboard/provider-mock` | Provider dashboard rendered from static fixtures |
 | `GET` | `/jobs/new-mock` | Job wizard with fixture categories/addresses |
+
+> In normal operation these routes are **not** registered (they return `404`).
 
 ### Legacy redirects (preserve old static links)
 | `GET` | Redirects to |
@@ -358,7 +415,9 @@ The server boots at **http://localhost:5000** (or your configured `PORT`).
 ### Real-time & errors
 | Transport / Handler | Description |
 | --- | --- |
-| `Socket.IO` at `/socket.io/` | Connection lifecycle (chat / job status foundation); client loaded via `/socket.io/socket.io.js` |
+| `Socket.IO` at `/socket.io/` | Connection lifecycle (chat / job status foundation); shares the Express session and **rejects unauthenticated connections and disallowed origins**; client loaded via `/socket.io/socket.io.js` |
+| `GET /offline.html` | Static offline fallback served by the service worker for failed navigations |
+| Error handler | Central handler: JSON (`{ error }`) for `/api`, auth and XHR clients, `error.ejs` otherwise; CSRF failures return `403`, unavailable views return `503` |
 | `404` fallback | `express` catch-all → `404 — Page not found` |
 
 ---
@@ -370,6 +429,7 @@ LocalPros is a **server-rendered app with no build step** — deploy the reposit
 ### Build & run
 ```bash
 npm ci                 # deterministic install from package-lock.json
+npm test               # optional gate: node --test (no DB needed)
 npm start              # node server.js  (production process manager: pm2, systemd, etc.)
 # NODE_ENV=production is read by server.js, not a build script — set it in the host env
 ```
@@ -377,15 +437,16 @@ npm start              # node server.js  (production process manager: pm2, syste
 There is **no `build` script**; EJS renders on the server and `public/` is served statically.
 
 ### Platform notes
-1. **Hosting** — works on any Node host (Render, Railway, Fly.io, Heroku, or a VPS). Bind to the platform's `PORT` via the `PORT` env var.
-2. **Database** — provision a managed PostgreSQL instance **with the PostGIS extension enabled**. Run `docs/sql/schema.sql`, then `docs/sql/seed.sql` (optional), then the files in `docs/sql/migrations/` in numeric order.
-3. **Environment** — set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SESSION_SECRET`, `PORT` and `NODE_ENV=production` in the host's environment (never commit `.env`).
+1. **Hosting** — works on any Node host (Render, Railway, Fly.io, Heroku, or a VPS) running **Node ≥ 22**. Bind to the platform's `PORT` via the `PORT` env var.
+2. **Database** — provision a managed PostgreSQL instance **with the PostGIS extension enabled**. Run `docs/sql/schema.sql`, then `docs/sql/seed.sql` (optional), then the files in `docs/sql/migrations/` in numeric order (`001`→`004`).
+3. **Environment** — set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SESSION_SECRET` (≥32 chars, required), `PORT` and `NODE_ENV=production` in the host's environment (never commit `.env`). Set `TRUST_PROXY=1` if behind a proxy/load balancer.
 4. **HTTPS** — production cookies are `secure` (`server.js`), so terminate TLS at the platform or a reverse proxy (Nginx/Caddy) and forward traffic to the Node server.
-5. **WebSockets** — the app attaches **Socket.IO** to the same HTTP server; ensure the proxy/load balancer allows WebSocket upgrades on `/socket.io/`.
-6. **Sessions** — the default `express-session` store is **in-memory**, which is unsuitable for multi-instance/autoscaled deployments. For production, plug in a persistent session store (e.g. `connect-pg-simple`) and ensure sticky sessions or shared state.
-7. **Static assets & PWA** — `public/` is served by Express. For CDN-fronted deployments, cache immutable assets aggressively but keep `sw.js` revalidated so service-worker updates roll out.
-8. **Migrations** — they are idempotent (`IF NOT EXISTS` / guarded `DO` blocks), so they can be re-run safely during deploys.
+5. **WebSockets** — the app attaches **Socket.IO** to the same HTTP server; ensure the proxy/load balancer allows WebSocket upgrades on `/socket.io/`. If the public origin differs from the app origin, set `ALLOWED_ORIGINS` (comma-separated).
+6. **Sessions** — sessions are stored in **PostgreSQL** via `connect-pg-simple` (table `session`, created by migration `004`), so they survive restarts and work across instances. Under `DEMO_MODE`/`NODE_ENV=test` an in-memory store is used instead.
+7. **Static assets & PWA** — `public/` is served by Express. For CDN-fronted deployments, cache immutable assets aggressively but keep `sw.js` revalidated so service-worker updates roll out. The service worker caches **only** the static allowlist — never HTML.
+8. **Migrations** — they are idempotent (`IF NOT EXISTS` / guarded `DO` blocks), so they can be re-run safely during deploys. `003` rewrites `users`/`addresses`/`jobs` once to compute the generated geography columns.
 9. **Health check / port** — the server logs `LocalPros running at http://localhost:<PORT>` on boot; use `GET /` as a basic liveness probe.
+10. **Security headers** — `helmet` sets a strict CSP; keep all assets same-origin (no CDN) or update the CSP before adding third-party origins.
 
 ---
 
