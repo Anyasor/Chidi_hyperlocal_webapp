@@ -223,6 +223,11 @@ export async function connectTestDb() {
   return client;
 }
 
+/** A pg.Pool connected to the test database (caller must `.end()` it). */
+export function createTestPool() {
+  return new pg.Pool({ ...testDbSettings(), max: 4, connectionTimeoutMillis: 4000 });
+}
+
 /**
  * Run `fn(client)` against a short-lived test-database client.
  * @template T
