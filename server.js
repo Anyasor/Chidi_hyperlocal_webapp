@@ -37,6 +37,7 @@ import {
   toActiveJob,
 } from "./config/mockData.js";
 import { formatNaira } from "./lib/money.js";
+import { startExpiryScheduler } from "./services/expiry.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -405,6 +406,13 @@ if (isMain) {
   server.listen(PORT, () => {
     console.log(`LocalPros running at http://localhost:${PORT}`);
   });
+
+  // Idempotent expiry sweep (quotes + stale pending jobs). Disabled under
+  // NODE_ENV=test and when EXPIRY_SCHEDULER=off.
+  const expiry = startExpiryScheduler();
+  const shutdownExpiry = () => expiry?.stop();
+  process.once("SIGINT", shutdownExpiry);
+  process.once("SIGTERM", shutdownExpiry);
 }
 
 export { app, server, io, sessionMiddleware, originAllowed };
