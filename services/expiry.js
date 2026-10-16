@@ -24,6 +24,11 @@ import pool from "../config/db.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Password reset tokens are deleted after this many days (see migration). */
+export const PASSWORD_RESET_RETENTION_DAYS = 7;
+const PASSWORD_RESET_CLEANUP_BATCH = 500;
+const PASSWORD_RESET_CLEANUP_MAX_BATCHES = 100;
+
 /** How long a pending job may sit unclaimed before it is auto-canceled. */
 function jobExpiryDays(override) {
   const raw = override ?? process.env.JOB_EXPIRY_DAYS ?? 0;
@@ -84,11 +89,52 @@ export async function expireStaleJobs({
   return { expired: result.rowCount, jobIds: result.rows.map((r) => r.job_id) };
 }
 
-/** Run both sweeps. @returns {Promise<{quotes: object, jobs: object}>} */
+/**
+ * Delete password reset tokens older than `olderThanDays` (default 7).
+ * Batched (LIMIT per statement) so a large backlog never locks the table for
+ * long, and idempotent — a second run simply finds nothing older.
+ * @returns {Promise<{deleted: number}>}
+ */
+export async function cleanupPasswordResetTokens({
+  now = new Date(),
+  olderThanDays = PASSWORD_RESET_RETENTION_DAYS,
+  batchSize = PASSWORD_RESET_CLEANUP_BATCH,
+  client = pool,
+} = {}) {
+  const days = Number(olderThanDays);
+  if (!Number.isFinite(days) || days <= 0) return { deleted: 0 };
+
+  const cutoff = new Date(now.getTime() - days * DAY_MS);
+  const limit = Number(batchSize) > 0 ? Number(batchSize) : PASSWORD_RESET_CLEANUP_BATCH;
+
+  let deleted = 0;
+  for (let batch = 0; batch < PASSWORD_RESET_CLEANUP_MAX_BATCHES; batch += 1) {
+    const result = await client.query(
+      `DELETE FROM password_reset_tokens
+        WHERE id IN (
+          SELECT id FROM password_reset_tokens
+           WHERE created_at < $1
+           ORDER BY id
+           LIMIT $2
+        )
+        RETURNING id`,
+      [cutoff, limit]
+    );
+    deleted += result.rowCount;
+    if (result.rowCount < limit) break; // last, partial batch
+  }
+  return { deleted };
+}
+
+/**
+ * Run the sweeps: quotes, stale pending jobs, and expired password reset tokens.
+ * @returns {Promise<{quotes: object, jobs: object, tokens: object}>}
+ */
 export async function runExpirySweep({ now = new Date(), olderThanDays, client = pool } = {}) {
   const quotes = await expireStaleQuotes({ now, client });
   const jobs = await expireStaleJobs({ now, olderThanDays, client });
-  return { quotes, jobs };
+  const tokens = await cleanupPasswordResetTokens({ now, client });
+  return { quotes, jobs, tokens };
 }
 
 /**
@@ -109,10 +155,11 @@ export function startExpiryScheduler({ intervalMs, client = pool, logger = conso
     running = true;
     try {
       const summary = await runExpirySweep({ client });
-      const totalExpired = summary.quotes.expired + summary.jobs.expired;
-      if (totalExpired > 0) {
+      const total =
+        summary.quotes.expired + summary.jobs.expired + summary.tokens.deleted;
+      if (total > 0) {
         logger.info?.(
-          `[expiry] quotes=${summary.quotes.expired} jobs=${summary.jobs.expired}`
+          `[expiry] quotes=${summary.quotes.expired} jobs=${summary.jobs.expired} tokens=${summary.tokens.deleted}`
         );
       }
     } catch (error) {
