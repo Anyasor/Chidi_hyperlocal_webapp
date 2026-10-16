@@ -171,3 +171,86 @@ export async function findTokenByRaw(rawToken, { now = new Date(), client = pool
 export async function isTokenValid(rawToken, options = {}) {
   return (await findTokenByRaw(rawToken, options)) !== null;
 }
+
+/* ---------------------------------------------------------------- sessions */
+
+/**
+ * Invalidate every session belonging to a user by reading the passport user id
+ * out of the stored session JSON. Passport stores it as a JSON number, so we
+ * compare the text form (`$1::text`) to avoid any cast error on odd rows.
+ */
+export const SESSION_DELETE_SQL =
+  `DELETE FROM "session" WHERE sess -> 'passport' ->> 'user' = $1::text`;
+
+/**
+ * Delete all sessions for a user (used after a password reset).
+ * @returns {Promise<{deleted: number}>}
+ */
+export async function deleteSessionsForUser(userId, { client = pool } = {}) {
+  if (userId == null) return { deleted: 0 };
+  const result = await client.query(SESSION_DELETE_SQL, [String(userId)]);
+  return { deleted: result.rowCount };
+}
+
+/* ------------------------------------------------------------------- reset */
+
+/**
+ * Consume a token and set a new password IN ONE TRANSACTION.
+ *
+ * The conditional UPDATE on used_at/expires_at is the single-use gate: two
+ * concurrent submissions of the same token run this statement; the row lock
+ * serialises them and only the first flips used_at, so exactly one succeeds.
+ *
+ * On success it also consumes every other outstanding token for the user and
+ * deletes ALL of that user's sessions.
+ *
+ * @returns {Promise<{ok: true, user: object, sessionsDeleted: number}
+ *                  | {ok: false, reason: string}>}
+ */
+export async function resetPassword({
+  rawToken,
+  newPasswordHash,
+  now = new Date(),
+  client = pool,
+} = {}) {
+  if (!rawToken || !newPasswordHash) {
+    return { ok: false, reason: "invalid_input" };
+  }
+  const hash = hashToken(rawToken);
+
+  return withTransaction(client, async (db) => {
+    const consumed = await db.query(
+      `UPDATE password_reset_tokens
+          SET used_at = $2
+        WHERE token_hash = $1
+          AND used_at IS NULL
+          AND expires_at > $2
+        RETURNING id, user_id`,
+      [hash, now]
+    );
+    const token = consumed.rows[0];
+    if (!token) return { ok: false, reason: "invalid_token" };
+
+    const updated = await db.query(
+      `UPDATE users
+          SET password_hash = $1, updated_at = NOW()
+        WHERE id = $2
+        RETURNING id, email, role`,
+      [newPasswordHash, token.user_id]
+    );
+    if (updated.rowCount === 0) {
+      throw new Error("Password reset target user no longer exists.");
+    }
+
+    await db.query(
+      `UPDATE password_reset_tokens
+          SET used_at = $2
+        WHERE user_id = $1 AND used_at IS NULL AND id <> $3`,
+      [token.user_id, now, token.id]
+    );
+
+    const sessions = await deleteSessionsForUser(token.user_id, { client: db });
+
+    return { ok: true, user: updated.rows[0], sessionsDeleted: sessions.deleted };
+  });
+}
