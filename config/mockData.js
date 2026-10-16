@@ -7,6 +7,7 @@
  * explicit /dashboard/*-mock demo routes (server.js) render them on demand.
  * Centralising them here keeps every fallback path consistent.
  */
+import { formatNairaRange } from "../lib/money.js";
 
 /** Build uppercase initials from a display name ("Ada Obi" -> "AO"). */
 export function initials(name = "") {
@@ -36,15 +37,13 @@ export function toTemplateUser(dbUser = {}) {
   };
 }
 
-/** Format a numeric naira amount as "₦18,000". */
-export function formatNaira(value) {
-  return "₦" + Number(value || 0).toLocaleString("en-NG");
-}
+/* Money is integer kobo everywhere; the single formatter lives in lib/money.js
+   and is re-exported here so existing demo routes/imports keep working. */
+export { formatNaira } from "../lib/money.js";
 
-/** Format a lead's budget range for display. */
+/** Format a lead's budget range (integer kobo) for display. */
 export function formatBudget(lead) {
-  const min = formatNaira(lead.budgetMin);
-  return lead.budgetMax ? `${min} – ${formatNaira(lead.budgetMax)}` : `${min} flat`;
+  return formatNairaRange(lead.budgetMin, lead.budgetMax);
 }
 
 /* ------------------------------------------------------- active-job banner
@@ -138,7 +137,7 @@ export const customerJobs = [
     schedule: "Today, 2:30 PM",
     status: "Confirmed",
     filter: "active",
-    budget: 25000,
+    budget: 2500000,
   },
   {
     id: "LP-2479",
@@ -149,7 +148,7 @@ export const customerJobs = [
     schedule: "Tomorrow, 10:00 AM",
     status: "Pending",
     filter: "active",
-    budget: 18000,
+    budget: 1800000,
   },
   {
     id: "LP-2460",
@@ -160,7 +159,7 @@ export const customerJobs = [
     schedule: "28 Sep 2026",
     status: "Completed",
     filter: "completed",
-    budget: 32000,
+    budget: 3200000,
   },
   {
     id: "LP-2452",
@@ -171,7 +170,7 @@ export const customerJobs = [
     schedule: "21 Sep 2026",
     status: "Completed",
     filter: "completed",
-    budget: 15000,
+    budget: 1500000,
   },
   {
     id: "LP-2431",
@@ -182,7 +181,7 @@ export const customerJobs = [
     schedule: "12 Sep 2026",
     status: "Canceled",
     filter: "canceled",
-    budget: 9000,
+    budget: 900000,
   },
   {
     id: "LP-2408",
@@ -193,7 +192,7 @@ export const customerJobs = [
     schedule: "05 Sep 2026",
     status: "Completed",
     filter: "completed",
-    budget: 42000,
+    budget: 4200000,
   },
 ];
 
@@ -209,8 +208,8 @@ export const providerLeads = [
     posted: "8 mins ago",
     category: "Plumbing",
     typeLabel: "Plumbing · Emergency",
-    budgetMin: 18000,
-    budgetMax: 25000,
+    budgetMin: 1800000,
+    budgetMax: 2500000,
     duration: "About 2 hours",
   },
   {
@@ -224,7 +223,7 @@ export const providerLeads = [
     posted: "21 mins ago",
     category: "Electrical",
     typeLabel: "Electrical · Installation",
-    budgetMin: 12000,
+    budgetMin: 1200000,
     budgetMax: null,
     duration: "About 90 minutes",
   },
@@ -239,7 +238,7 @@ export const providerLeads = [
     posted: "40 mins ago",
     category: "Cleaning",
     typeLabel: "Cleaning · Deep clean",
-    budgetMin: 45000,
+    budgetMin: 4500000,
     budgetMax: null,
     duration: "About 5 hours",
   },

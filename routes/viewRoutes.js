@@ -152,7 +152,7 @@ function toCustomerJob(row) {
     schedule: formatSchedule(row.scheduled_at || row.created_at),
     status: status.label,
     filter: status.filter,
-    budget: Number(row.budget_max || row.budget_min || 0),
+    budget: Number(row.budget_max_kobo ?? row.budget_min_kobo ?? 0),
     area: areaFromAddress(row.address, "Nearby"),
   };
 }
@@ -170,8 +170,8 @@ function toLead(row) {
     posted: timeAgo(row.created_at),
     category,
     typeLabel: `${category} · Job`,
-    budgetMin: row.budget_min,
-    budgetMax: row.budget_max,
+    budgetMin: row.budget_min_kobo,
+    budgetMax: row.budget_max_kobo,
     duration: "Flexible",
   };
 }
@@ -257,7 +257,7 @@ router.get("/customer/dashboard", requireAuth, async (req, res) => {
       const jobsResult = await client.query(
         `SELECT
            j.id, j.title, j.description, j.status,
-           j.budget_min, j.budget_max, j.address,
+           j.budget_min_kobo, j.budget_max_kobo, j.address,
            j.created_at, j.scheduled_at,
            c.name AS category_name,
            p.id AS provider_id,

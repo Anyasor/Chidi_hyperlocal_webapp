@@ -127,6 +127,34 @@ async function execSqlFile(client, relativePath) {
   await client.query(sql);
 }
 
+/** Retry an async operation a few times (Postgres DROP/CREATE can race). */
+async function withRetry(fn, { attempts = 5, delayMs = 250 } = {}) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    }
+  }
+  throw lastError;
+}
+
+const TERMINATE_TEST_DB_CONNECTIONS =
+  "select pg_terminate_backend(pid) from pg_stat_activity where datname = 'localpros_test' and pid <> pg_backend_pid()";
+
+/** Force-drop the test database, retrying if a connection lingers. */
+async function dropTestDatabase(admin) {
+  await withRetry(async () => {
+    await admin.query(TERMINATE_TEST_DB_CONNECTIONS);
+    assertSafeTarget(TEST_DB_NAME); // re-assert immediately before the DROP
+    await admin.query(DROP_TEST_DB_SQL);
+  });
+}
+
 /**
  * Create a fresh `localpros_test` database and bring it fully up to date:
  * PostGIS extension → baseline schema (docs/sql) → node-pg-migrate migrations.
@@ -137,13 +165,8 @@ export async function setupTestDatabase() {
   const admin = adminClient();
   await admin.connect();
   try {
-    // Drop any leftover from a previous run (literal statement).
-    assertSafeTarget(TEST_DB_NAME);
-    await admin.query(
-      "select pg_terminate_backend(pid) from pg_stat_activity where datname = 'localpros_test' and pid <> pg_backend_pid()"
-    );
-    await admin.query(DROP_TEST_DB_SQL);
-    await admin.query(`CREATE DATABASE ${TEST_DB_NAME}`);
+    await dropTestDatabase(admin);
+    await withRetry(() => admin.query(`CREATE DATABASE ${TEST_DB_NAME}`));
   } finally {
     await admin.end();
   }
@@ -164,9 +187,9 @@ export async function setupTestDatabase() {
 
 /**
  * Run node-pg-migrate against the test database.
- * @param {{direction?: "up"|"down", count?: number}} [options]
+ * @param {{direction?: "up"|"down", count?: number, file?: string}} [options]
  */
-export async function runMigrations({ direction = "up", count } = {}) {
+export async function runMigrations({ direction = "up", count, file } = {}) {
   assertSafeTarget(TEST_DB_NAME);
   return runner({
     databaseUrl: testDbSettings(),
@@ -174,6 +197,7 @@ export async function runMigrations({ direction = "up", count } = {}) {
     migrationsTable: "pgmigrations",
     direction,
     count,
+    file,
     singleTransaction: true,
     verbose: false,
     logger: { debug() {}, info() {}, warn() {}, error() {} },
@@ -186,11 +210,7 @@ export async function teardownTestDatabase() {
   const admin = adminClient();
   await admin.connect();
   try {
-    await admin.query(
-      "select pg_terminate_backend(pid) from pg_stat_activity where datname = 'localpros_test' and pid <> pg_backend_pid()"
-    );
-    assertSafeTarget(TEST_DB_NAME);
-    await admin.query(DROP_TEST_DB_SQL);
+    await dropTestDatabase(admin);
   } finally {
     await admin.end();
   }

@@ -15,14 +15,18 @@
  */
 import pool from '../config/db.js';
 import { serviceCategories as mockCategories } from '../config/mockData.js';
+import { formatNaira, nairaToKobo, parseNairaToKobo } from '../lib/money.js';
 
 const MIN_TITLE = 5;
 const MAX_TITLE = 120;
 const MAX_DESCRIPTION = 3000;
 const MAX_PHOTOS = 4;
 const MAX_PHOTO_NAME = 120;
-const MIN_BUDGET = 500;
-const MAX_BUDGET = 100_000_000;
+// Budget bounds are authored in Naira (for humans/messages) but stored in kobo.
+const MIN_BUDGET_NAIRA = 500;
+const MAX_BUDGET_NAIRA = 100_000_000;
+const MIN_BUDGET_KOBO = nairaToKobo(MIN_BUDGET_NAIRA);
+const MAX_BUDGET_KOBO = nairaToKobo(MAX_BUDGET_NAIRA);
 const DEFAULT_RADIUS_KM = 10;
 
 const SLOT_HOURS = { Morning: 8, Afternoon: 12, Evening: 16 };
@@ -238,15 +242,16 @@ export async function createJob(req, res) {
 
   // --------------------------------------------------------- pricing / budget
   const pricing = String(body.pricing || 'quotes');
-  let budgetMin = null;
-  let budgetMax = null;
+  let budgetMinKobo = null;
+  let budgetMaxKobo = null;
   if (pricing === 'fixed') {
-    const budget = toNum(body.budget);
-    if (!(budget >= MIN_BUDGET && budget <= MAX_BUDGET)) {
-      errors.budget = `Enter a budget between ₦${MIN_BUDGET.toLocaleString()} and ₦${MAX_BUDGET.toLocaleString()}.`;
+    // The form collects Naira; persist integer kobo only.
+    const budgetKobo = parseNairaToKobo(body.budget);
+    if (budgetKobo == null || budgetKobo < MIN_BUDGET_KOBO || budgetKobo > MAX_BUDGET_KOBO) {
+      errors.budget = `Enter a budget between ${formatNaira(MIN_BUDGET_KOBO)} and ${formatNaira(MAX_BUDGET_KOBO)}.`;
     } else {
-      budgetMin = budget;
-      budgetMax = budget;
+      budgetMinKobo = budgetKobo;
+      budgetMaxKobo = budgetKobo;
     }
   }
 
@@ -284,7 +289,7 @@ export async function createJob(req, res) {
       `INSERT INTO jobs (
          customer_id, category_id, title, description, notes, status,
          address, lat, lng, service_radius_km,
-         scheduled_at, budget_min, budget_max, photos
+         scheduled_at, budget_min_kobo, budget_max_kobo, photos
        )
        VALUES ($1, $2, $3, $4, $5, 'pending', $6, $7, $8, $9, $10, $11, $12, $13)
        RETURNING id, created_at`,
@@ -299,8 +304,8 @@ export async function createJob(req, res) {
         lng,
         radiusKm,
         scheduledAt,
-        budgetMin,
-        budgetMax,
+        budgetMinKobo,
+        budgetMaxKobo,
         JSON.stringify(photos),
       ]
     );

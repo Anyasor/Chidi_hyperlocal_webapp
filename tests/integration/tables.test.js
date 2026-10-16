@@ -188,7 +188,7 @@ describe("new tables (job_status_events, quotes)", { skip }, () => {
 
     assert.deepEqual(await present(), ["job_status_events", "quotes"]);
 
-    await runMigrations({ direction: "down" });
+    await runMigrations({ direction: "down", file: "1760400000000_job_status_events_and_quotes" });
     assert.deepEqual(await present(), []);
 
     await runMigrations({ direction: "up" });

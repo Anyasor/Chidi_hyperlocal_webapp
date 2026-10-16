@@ -30,13 +30,13 @@ import {
   providerLeads,
   providerSchedule,
   serviceCategories,
-  formatNaira,
   formatBudget,
   initials,
   toTemplateUser,
   selectActiveJob,
   toActiveJob,
 } from "./config/mockData.js";
+import { formatNaira } from "./lib/money.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -201,6 +201,8 @@ app.use((req, res, next) => {
   res.locals.isAuthenticated = Boolean(currentUser);
   res.locals.isProvider = Boolean(currentUser && currentUser.role === "provider");
   res.locals.demoMode = demoMode;
+  // Money is integer kobo everywhere; templates render it via this one helper.
+  res.locals.formatNaira = formatNaira;
   res.locals.dashboardHref = currentUser
     ? currentUser.role === "provider"
       ? "/provider/dashboard"

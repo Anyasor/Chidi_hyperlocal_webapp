@@ -197,7 +197,7 @@
                     </div>
                   </td>
                   <td class="mono"><%= job.schedule %></td>
-                  <td class="mono">₦<%= Number(job.budget).toLocaleString() %></td>
+                  <td class="mono"><%= formatNaira(job.budget) %></td>
                   <td><span class="pill <%= PILL_CLASS[job.status] || 'pill--pending' %>"><%= job.status %></span></td>
                   <td class="text-end"><button class="btn btn-ghost btn-sm" type="button" data-demo>Details</button></td>
                 </tr>
