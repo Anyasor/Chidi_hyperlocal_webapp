@@ -5,11 +5,10 @@
  * Passwords are hashed with bcrypt using 10 salt rounds. The plain-text
  * password is never stored; Passport verifies logins with bcrypt.compare.
  */
-import bcrypt from 'bcrypt';
 import pool from '../config/db.js';
 import { csrfCookieName } from '../middleware/security.js';
+import { hashPassword, validatePassword } from '../lib/password.js';
 
-const SALT_ROUNDS = 10;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** Whitelist the requested role — anything other than "provider" is a customer. */
@@ -39,8 +38,9 @@ export async function signup(req, res) {
   if (!email || !EMAIL_RE.test(String(email).trim())) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
   }
-  if (!password || String(password).length < 8) {
-    return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+  const passwordCheck = validatePassword(password, { email });
+  if (!passwordCheck.ok) {
+    return res.status(400).json({ error: passwordCheck.error });
   }
 
   const userRole = normalizeRole(role);
@@ -48,8 +48,8 @@ export async function signup(req, res) {
   const normalizedEmail = String(email).trim().toLowerCase();
 
   try {
-    // Hash the password with bcrypt — 10 rounds.
-    const passwordHash = await bcrypt.hash(String(password), SALT_ROUNDS);
+    // Hash the password with bcrypt (shared settings in lib/password.js).
+    const passwordHash = await hashPassword(password);
 
     const result = await pool.query(
       `INSERT INTO users (first_name, last_name, email, phone, password_hash, role)
