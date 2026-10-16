@@ -9,10 +9,10 @@
     "dev": "node --watch server.js",
     "test": "node --test --test-concurrency=1",
     "test:integration": "node --test --test-concurrency=1 \"tests/integration/**/*.test.js\"",
-    "migrate": "node-pg-migrate",
-    "migrate:up": "node-pg-migrate up -f node-pg-migrate.config.cjs --envPath .env",
-    "migrate:down": "node-pg-migrate down -f node-pg-migrate.config.cjs --envPath .env",
-    "migrate:create": "node-pg-migrate create -f node-pg-migrate.config.cjs --migration-file-language sql"
+    "migrate": "node node_modules/node-pg-migrate/bin/node-pg-migrate.js",
+    "migrate:up": "node node_modules/node-pg-migrate/bin/node-pg-migrate.js up -f node-pg-migrate.config.cjs --envPath .env",
+    "migrate:down": "node node_modules/node-pg-migrate/bin/node-pg-migrate.js down -f node-pg-migrate.config.cjs --envPath .env",
+    "migrate:create": "node node_modules/node-pg-migrate/bin/node-pg-migrate.js create -f node-pg-migrate.config.cjs --migration-file-language sql"
   },
   "engines": {
     "node": ">=22"
