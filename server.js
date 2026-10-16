@@ -38,6 +38,7 @@ import {
 } from "./config/mockData.js";
 import { formatNaira } from "./lib/money.js";
 import { startExpiryScheduler } from "./services/expiry.js";
+import { assertAppBaseUrl } from "./lib/appUrl.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -154,6 +155,16 @@ if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
     "[config] SESSION_SECRET is missing or shorter than 32 characters. " +
       "Set a long random value in your environment before starting the server."
   );
+  process.exit(1);
+}
+
+/* ------------------------------------------------------------------ base url
+   Password-reset links are built from APP_BASE_URL, never from request
+   headers. In production it must be an absolute https URL. */
+try {
+  assertAppBaseUrl();
+} catch (error) {
+  console.error(`[config] ${error.message}`);
   process.exit(1);
 }
 
