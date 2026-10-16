@@ -21,6 +21,7 @@ import { Server } from "socket.io";
 import passport from "./config/passport.js";
 import viewRoutes from "./routes/viewRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import passwordResetRoutes from "./routes/passwordResetRoutes.js";
 import apiRoutes from "./routes/apiRoutes.js";
 import { requireAuth, requireAdmin } from "./middleware/auth.js";
 import { createJob } from "./controllers/jobController.js";
@@ -50,6 +51,17 @@ const server = http.createServer(app);
    unreachable, plus the legacy /dashboard/*-mock routes). Never enabled in a
    real deployment. */
 const demoMode = process.env.DEMO_MODE === "true";
+
+/* ------------------------------------------------------------------ base url
+   Password-reset links are built from APP_BASE_URL, never from request
+   headers. In production it must be an absolute https URL. Checked before the
+   session store is created so a misconfigured boot never touches the database. */
+try {
+  assertAppBaseUrl();
+} catch (error) {
+  console.error(`[config] ${error.message}`);
+  process.exit(1);
+}
 
 /* ------------------------------------------------------------------ proxy
    Behind a reverse proxy / PaaS, honour X-Forwarded-* so req.ip, req.protocol
@@ -158,16 +170,6 @@ if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
   process.exit(1);
 }
 
-/* ------------------------------------------------------------------ base url
-   Password-reset links are built from APP_BASE_URL, never from request
-   headers. In production it must be an absolute https URL. */
-try {
-  assertAppBaseUrl();
-} catch (error) {
-  console.error(`[config] ${error.message}`);
-  process.exit(1);
-}
-
 /* ------------------------------------------------------------------ view engine */
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
@@ -251,6 +253,9 @@ app.get("/csrf-token", csrfLimiter, (req, res) => {
 /* ------------------------------------------------------------------ auth routes
    POST /signup, POST /login, POST /logout, GET /me. */
 app.use("/", authRoutes);
+
+/* Forgot / reset password pages + submissions (CSRF-protected, rate-limited). */
+app.use("/", passwordResetRoutes);
 
 /* ------------------------------------------------------------------ helpers
    initials() / toTemplateUser() and the demo fixtures (users, customerJobs,

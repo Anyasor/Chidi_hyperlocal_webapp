@@ -62,3 +62,64 @@ export const csrfLimiter = rateLimit({
   legacyHeaders: false,
   handler: tooMany,
 });
+
+/** POST /forgot-password — per IP (default 5 / 15 min). */
+export const forgotPasswordIpLimiter = rateLimit({
+  windowMs: Number(process.env.FORGOT_PASSWORD_RATE_WINDOW_MS) || 15 * 60 * 1000,
+  limit: Number(process.env.FORGOT_PASSWORD_RATE_LIMIT_MAX) || 5,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  handler: tooMany,
+});
+
+/** POST /reset-password — per IP (default 10 / 15 min). */
+export const resetPasswordIpLimiter = rateLimit({
+  windowMs: Number(process.env.RESET_PASSWORD_RATE_WINDOW_MS) || 15 * 60 * 1000,
+  limit: Number(process.env.RESET_PASSWORD_RATE_LIMIT_MAX) || 10,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  handler: tooMany,
+});
+
+/**
+ * A tiny in-memory fixed-window limiter keyed by an arbitrary string.
+ *
+ * Trade-off (documented in the README): this is per-process and resets on
+ * restart, so it is not shared across a multi-instance deployment. It is used
+ * for the per-EMAIL forgot-password cap, where express-rate-limit's IP-oriented
+ * defaults do not apply. For horizontal scale, back it with the database.
+ *
+ * @param {{windowMs: number, max: number, keyFn: (req) => string}} options
+ */
+export function createKeyedRateLimiter({ windowMs, max, keyFn }) {
+  const hits = new Map();
+  let lastSweep = Date.now();
+
+  return function keyedRateLimiter(req, res, next) {
+    const key = keyFn(req);
+    if (!key) return next(); // nothing to key on; the IP limiter still applies
+
+    const now = Date.now();
+    if (now - lastSweep > windowMs) {
+      for (const [k, entry] of hits) if (entry.resetAt <= now) hits.delete(k);
+      lastSweep = now;
+    }
+
+    let entry = hits.get(key);
+    if (!entry || entry.resetAt <= now) {
+      entry = { count: 0, resetAt: now + windowMs };
+      hits.set(key, entry);
+    }
+    entry.count += 1;
+
+    if (entry.count > max) return tooMany(req, res);
+    return next();
+  };
+}
+
+/** POST /forgot-password — per normalized email (default 5 / 15 min). */
+export const forgotPasswordEmailLimiter = createKeyedRateLimiter({
+  windowMs: Number(process.env.FORGOT_PASSWORD_EMAIL_RATE_WINDOW_MS) || 15 * 60 * 1000,
+  max: Number(process.env.FORGOT_PASSWORD_EMAIL_RATE_LIMIT_MAX) || 5,
+  keyFn: (req) => String((req.body && req.body.email) || "").trim().toLowerCase(),
+});

@@ -8,8 +8,7 @@
 import pool from '../config/db.js';
 import { csrfCookieName } from '../middleware/security.js';
 import { hashPassword, validatePassword } from '../lib/password.js';
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+import { isValidEmail, normalizeEmail } from '../lib/email.js';
 
 /** Whitelist the requested role — anything other than "provider" is a customer. */
 export function normalizeRole(role) {
@@ -35,7 +34,7 @@ export async function signup(req, res) {
   if (!name || name.trim().length < 2) {
     return res.status(400).json({ error: 'Please enter your full name.' });
   }
-  if (!email || !EMAIL_RE.test(String(email).trim())) {
+  if (!email || !isValidEmail(email)) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
   }
   const passwordCheck = validatePassword(password, { email });
@@ -45,7 +44,7 @@ export async function signup(req, res) {
 
   const userRole = normalizeRole(role);
   const { firstName, lastName } = splitName(name);
-  const normalizedEmail = String(email).trim().toLowerCase();
+  const normalizedEmail = normalizeEmail(email);
 
   try {
     // Hash the password with bcrypt (shared settings in lib/password.js).
