@@ -422,9 +422,36 @@
     }
   }
 
+  function onAddressModeChange() {
+    var mode = checkedRadio('address-mode');
+    // Switching back to the saved address must not leave a stale typed address
+    // in the payload — the server would otherwise have no way to know which
+    // one the customer meant.
+    if (mode && mode.value === 'saved' && addressInput) {
+      addressInput.value = '';
+      if (latField) latField.value = '';
+      if (lngField) lngField.value = '';
+    }
+    syncAddressMode();
+    updateReview();
+  }
+
   $$('input[name="address-mode"]').forEach(function (r) {
-    r.addEventListener('change', syncAddressMode);
+    r.addEventListener('change', onAddressModeChange);
   });
+
+  // A customer who types a residence address always intends to use it, even
+  // when a saved default was pre-selected. Select the "new" mode for them so
+  // the server persists the typed address instead of the saved one.
+  if (addressInput) {
+    addressInput.addEventListener('input', function () {
+      var newRadio = form.querySelector('input[name="address-mode"][value="new"]');
+      if (newRadio && !newRadio.checked && addressInput.value.trim()) {
+        newRadio.checked = true;
+        syncAddressMode();
+      }
+    });
+  }
   syncAddressMode();
 
   /* ------------------------------------------------------------------

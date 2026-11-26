@@ -20,10 +20,39 @@
     green: 'avatar--green',
     amber: 'avatar--amber'
   };
-%>
-<body class="dash-body" data-page="customer">
 
-  <%- include('partials/navbar') %>
+  /* Scenario locals — every one is derived from real data, with a safe default
+     so the DEMO_MODE mock path (which passes none of them) still renders. */
+  const favoritesList = (typeof favorites !== 'undefined' && Array.isArray(favorites)) ? favorites : [];
+  const addressesList = (typeof addresses !== 'undefined' && Array.isArray(addresses)) ? addresses : [];
+  const profileData = (typeof profile !== 'undefined' && profile)
+    ? profile
+    : { fullName: user.fullName, email: user.email, phone: null, locationName: null };
+  const bookingCount = (typeof navCounts !== 'undefined' && navCounts)
+    ? Number(navCounts.activeBookings) || 0
+    : jobs.length;
+  // Time-of-day greeting — computed per request instead of a frozen string.
+  const greetingHour = new Date().getHours();
+  const greeting =
+    greetingHour < 12 ? 'Good morning' : greetingHour < 17 ? 'Good afternoon' : 'Good evening';
+%>
+<body class="dash-body" data-page="customer" data-user-id="<%= user ? user.id : '' %>">
+
+  <%- include('partials/site-navbar', {
+    sidebarToggle: true,
+    showNotifications: true,
+    locationModal: true,
+    locationLabel: (typeof user !== 'undefined' && user && user.locationName) || 'Set your location'
+  }) %>
+
+  <% if (typeof usingMockData !== 'undefined' && usingMockData) { %>
+  <div class="dash-flash dash-flash--demo" role="note">
+    <strong>Demo data.</strong> This page is rendering sample fixtures because DEMO_MODE is on.
+  </div>
+  <% } %>
+  <% if (flash) { %>
+  <div class="dash-flash dash-flash--<%= flash.type === 'error' ? 'error' : 'success' %>" role="status"><%= flash.message %></div>
+  <% } %>
 
   <!-- ===================== Layout ===================== -->
   <div class="dash-layout">
@@ -54,14 +83,14 @@
             <rect x="3" y="5" width="18" height="16" rx="2.4"/><path d="M3 10h18M8 3v4M16 3v4"/>
           </svg>
           My Bookings
-          <span class="sidebar-link__badge" id="nav-bookings-count"><%= jobs.length %></span>
+          <span class="sidebar-link__badge" id="nav-bookings-count"<%= bookingCount ? '' : ' hidden' %>><%= bookingCount %></span>
         </a>
         <a class="sidebar-link" href="#messages" data-nav>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.8-.9L3 20.5l1.6-4.8A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"/>
           </svg>
           Messages
-          <span class="sidebar-link__badge" id="nav-messages-count">1</span>
+          <span class="sidebar-link__badge" id="nav-messages-count"<%= (typeof unreadTotal !== 'undefined' && unreadTotal) ? '' : ' hidden' %>><%= typeof unreadTotal !== 'undefined' ? unreadTotal : 0 %></span>
         </a>
         <a class="sidebar-link" href="#favorites" data-nav>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -85,7 +114,8 @@
 
       <div class="sidebar__foot">
         <strong>Need help?</strong>
-        Support replies in under 5 minutes.
+        Message your specialist from any booking.
+        <%- include('partials/logout-form') %>
       </div>
     </aside>
 
@@ -95,7 +125,7 @@
         <div class="page-head">
           <div>
             <h1 id="overview-title">Overview</h1>
-            <p>Good afternoon, <%= user.fullName.split(' ')[0] %> — track your jobs and bookings below.</p>
+            <p><%= greeting %>, <%= user.fullName.split(' ')[0] %> — track your jobs and bookings below.</p>
           </div>
           <div class="page-head__actions">
             <button class="btn btn-ghost" type="button" data-open-modal="location-modal">Change location</button>
@@ -107,20 +137,23 @@
              active booking (see config/mockData.js toActiveJob / selectActiveJob).
              Hidden entirely when there is no active job. -->
         <% if (typeof activeJob !== "undefined" && activeJob) { %>
-        <div class="active-job" data-active-job>
+        <div class="active-job" data-active-job data-job-id="<%= activeJob.jobId != null ? activeJob.jobId : '' %>">
           <div>
             <div class="active-job__top">
               <span class="status-live"><span class="status-live__dot" aria-hidden="true"></span><%= activeJob.live ? "Live" : "Pending" %></span>
               <span class="eta-chip"><%= activeJob.eta %></span>
             </div>
             <h2 class="active-job__title"><%= activeJob.title %></h2>
-            <p class="active-job__meta">Booking #<%= activeJob.id %> · <%= activeJob.schedule %><% if (activeJob.area) { %> · <%= activeJob.area %><% } %></p>
+            <p class="active-job__meta">Booking #<%= activeJob.id %> · <%= activeJob.schedule %><% if (activeJob.address || activeJob.area) { %> · <%= activeJob.address || activeJob.area %><% } %></p>
 
             <div class="pro-line">
               <span class="avatar avatar--blue" aria-hidden="true"><%= activeJob.providerInitials %></span>
               <div>
                 <div class="pro-line__name"><%= activeJob.providerName %></div>
                 <div class="pro-line__role"><%= activeJob.hasProvider ? activeJob.category + " specialist" : "Matching nearby specialists" %></div>
+                <% if (activeJob.providerPhone) { %>
+                  <a class="pro-line__phone" href="<%= activeJob.providerTel || 'tel:' + activeJob.providerPhone %>"><%= activeJob.providerPhone %></a>
+                <% } %>
               </div>
               <div class="pro-line__actions">
                 <button class="btn btn-soft btn-sm" type="button" data-call>
@@ -128,21 +161,40 @@
                     <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>
                   </svg>Call
                 </button>
-                <button class="btn btn-primary btn-sm" type="button" data-chat>
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="u-mr-5 u-icon-ib">
-                    <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.8-.9L3 20.5l1.6-4.8A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"/>
-                  </svg>Chat
-                </button>
+                <% if (activeJob.hasProvider && activeJob.providerId && activeJob.statusKey !== 'completed') { %>
+                  <button class="btn btn-soft btn-sm" type="button" data-call-button
+                          data-booking-id="<%= activeJob.jobId %>"
+                          data-target-user-id="<%= activeJob.providerId %>"
+                          data-target-name="<%= activeJob.providerName %>"
+                          data-call-type="voice">Voice Call</button>
+                  <button class="btn btn-soft btn-sm" type="button" data-call-button
+                          data-booking-id="<%= activeJob.jobId %>"
+                          data-target-user-id="<%= activeJob.providerId %>"
+                          data-target-name="<%= activeJob.providerName %>"
+                          data-call-type="video">Video Call</button>
+                <% } %>
               </div>
             </div>
           </div>
 
           <div class="tracker" role="list" aria-label="Job progress">
+            <% 
+              let stepIndex = (typeof activeJob !== 'undefined' && activeJob && activeJob.stepIndex != null) ? activeJob.stepIndex : -1;
+              if (typeof booking !== 'undefined' && booking && booking.status) {
+                if (booking.status === 'completed') stepIndex = 4;
+                else if (booking.status === 'in_progress') stepIndex = 3;
+                else if (booking.status === 'accepted' || booking.status === 'assigned') stepIndex = 2;
+                else if (booking.status === 'pending') stepIndex = 1;
+              }
+            %>
             <% ["Request Accepted", "Pro Assigned", "En Route", "Job Complete"].forEach(function (trackerLabel, i) { %>
-            <div class="tracker__step<%= i < activeJob.stepIndex ? " is-done" : (i === activeJob.stepIndex ? " is-current" : "") %>" role="listitem">
+            <div class="tracker__step<%= i < stepIndex ? " is-done" : (i === stepIndex ? " is-current" : "") %>" role="listitem">
               <span class="tracker__dot" aria-hidden="true"></span><%= trackerLabel %>
             </div>
             <% }); %>
+            <% if (typeof booking !== 'undefined' && booking && booking.status === 'accepted') { %>
+              <!-- Pro Assigned active state -->
+            <% } %>
           </div>
         </div>
         <% } %>
@@ -172,6 +224,7 @@
                   <th scope="col">Service</th>
                   <th scope="col">Specialist</th>
                   <th scope="col">Schedule</th>
+                  <th scope="col">Service address</th>
                   <th scope="col">Budget</th>
                   <th scope="col">Status</th>
                   <th scope="col"><span class="visually-hidden">Actions</span></th>
@@ -193,21 +246,26 @@
                   <td>
                     <div class="cell-provider">
                       <span class="avatar avatar--sm <%= AVATAR_VARIANTS[job.provider.variant] || 'avatar--indigo' %>" aria-hidden="true"><%= job.provider.initials %></span>
-                      <span><%= job.provider.name %></span>
+                      <span class="cell-provider__details">
+                        <span class="cell-provider__name"><%= job.provider.name %></span>
+                        <% if (job.providerPhone) { %>
+                          <a class="cell-provider__phone" href="<%= job.providerTel || 'tel:' + job.providerPhone %>"><%= job.providerPhone %></a>
+                        <% } %>
+                      </span>
                     </div>
                   </td>
                   <td class="mono"><%= job.schedule %></td>
+                  <td class="cell-address"><%= job.address || job.area || '—' %></td>
                   <td class="mono"><%= formatNaira(job.budget) %></td>
                   <td><span class="pill <%= PILL_CLASS[job.status] || 'pill--pending' %>"><%= job.status %></span></td>
-                  <td class="text-end"><button class="btn btn-ghost btn-sm" type="button" data-demo>Details</button></td>
+                  <td class="text-end"><% if (job.conversationId) { %><a class="btn btn-ghost btn-sm" href="/messages/<%= job.conversationId %>">Messages<% if (job.unreadCount > 0) { %> (<%= job.unreadCount %>)<% } %></a><% } else { %><button class="btn btn-ghost btn-sm" type="button" disabled title="No conversation yet">No messages</button><% } %></td>
                 </tr>
                 <% }); %>
               </tbody>
             </table>
           </div>
           <div class="table-foot">
-            <span id="bookings-count">Showing <%= jobs.length %> of <%= jobs.length %> bookings</span>
-            <button class="btn btn-ghost btn-sm" type="button" data-demo>View full history</button>
+            <span id="bookings-count"><%= jobs.length %> booking<%= jobs.length === 1 ? '' : 's' %></span>
           </div>
         </div>
         <% } %>
@@ -219,98 +277,63 @@
                 <rect x="3" y="5" width="18" height="16" rx="2.4"/><path d="M3 10h18M8 3v4M16 3v4"/>
               </svg>
             </span>
-            <p class="empty-state__title">No bookings yet</p>
-            <p class="empty-state__text">Nothing here yet — book a service to get started.</p>
-            <a class="btn btn-primary" href="/jobs/new">Book a Service</a>
+            <p class="empty-state__title" id="bookings-empty-title">No bookings yet</p>
+            <p class="empty-state__text" id="bookings-empty-text">Nothing here yet — book a service to get started.</p>
+            <a class="btn btn-primary" id="bookings-empty-cta" href="/jobs/new">Book a Service</a>
           </div>
         </div>
       </section>
 
       <!-- ===================== Messages ===================== -->
-      <section class="dash-section" id="messages" aria-labelledby="messages-title">
-        <div class="section-head">
-          <div>
-            <h2 id="messages-title">Messages</h2>
-            <p>Chat with your specialists — replies arrive in real time.</p>
-          </div>
-          <button class="btn btn-ghost btn-sm" type="button" data-demo>New message</button>
-        </div>
-
-        <div class="lp-card">
-          <div class="msg-item">
-            <span class="avatar avatar--blue" aria-hidden="true">YM</span>
-            <div class="msg-item__body">
-              <div class="msg-item__name">Yusuf Musa <span class="msg-item__unread" aria-hidden="true"></span></div>
-              <div class="msg-item__text">I’m 10 minutes away — please unlock the gate.</div>
-            </div>
-            <span class="msg-item__time">12:40 PM</span>
-            <button class="btn btn-soft btn-sm" type="button" data-chat>Reply</button>
-          </div>
-          <div class="msg-item">
-            <span class="avatar avatar--indigo" aria-hidden="true">CE</span>
-            <div class="msg-item__body">
-              <div class="msg-item__name">Chika Eze</div>
-              <div class="msg-item__text">Your fan installation quote is ready for review.</div>
-            </div>
-            <span class="msg-item__time">Yesterday</span>
-            <button class="btn btn-soft btn-sm" type="button" data-chat>Reply</button>
-          </div>
-          <div class="msg-item">
-            <span class="avatar avatar--green" aria-hidden="true">BA</span>
-            <div class="msg-item__body">
-              <div class="msg-item__name">Bisi Ade</div>
-              <div class="msg-item__text">Thanks for the lovely review — see you next month!</div>
-            </div>
-            <span class="msg-item__time">Mon</span>
-            <button class="btn btn-soft btn-sm" type="button" data-chat>Reply</button>
-          </div>
-        </div>
-      </section>
+      <%- include('partials/wa-chat') %>
 
       <!-- ===================== Favorites ===================== -->
       <section class="dash-section" id="favorites" aria-labelledby="favorites-title">
         <div class="section-head">
           <div>
             <h2 id="favorites-title">Favorite Specialists</h2>
-            <p>Pros you’ve booked before and rated highly.</p>
+            <p>Specialists you've completed a job with.</p>
           </div>
         </div>
 
+        <% if (favoritesList.length) { %>
         <div class="fav-grid">
+          <% favoritesList.forEach(function (fav) { %>
           <article class="prov-card">
             <div class="prov-card__top">
-              <span class="avatar avatar--lg avatar--blue" aria-hidden="true">YM</span>
+              <span class="avatar avatar--lg avatar--indigo" aria-hidden="true"><%= fav.initials %></span>
               <div>
-                <div class="prov-card__name">Yusuf Musa</div>
-                <div class="prov-card__role">Master Plumber</div>
+                <div class="prov-card__name"><%= fav.name %></div>
+                <div class="prov-card__role"><%= fav.category ? fav.category + " specialist" : "Specialist" %></div>
               </div>
             </div>
             <div class="prov-card__meta">
-              <span class="star">★ <b>4.9</b></span>
-              <span><b>320</b> jobs</span>
-              <span><b>1.2 km</b> away</span>
+              <% if (fav.rating) { %><span class="star">★ <b><%= fav.rating.toFixed(1) %></b></span><% } %>
+              <span><b><%= fav.completedJobs %></b> job<%= fav.completedJobs === 1 ? '' : 's' %></span>
+              <% if (fav.distanceKm != null) { %><span><b><%= fav.distanceKm %> km</b> away</span><% } %>
+              <span><b><%= fav.completedTogether %></b> with you</span>
             </div>
-            <button class="btn btn-primary btn-sm" type="button" data-book="Plumbing">Book Again</button>
-            <button class="btn btn-ghost btn-sm u-mt-8" type="button" data-chat>Message</button>
+            <a class="btn btn-primary btn-sm" href="/jobs/new?category=<%= encodeURIComponent(fav.category || '') %>&amp;provider=<%= fav.providerId %>">Book Again</a>
+            <% if (fav.conversationId) { %>
+            <a class="btn btn-ghost btn-sm u-mt-8" href="/messages/<%= fav.conversationId %>">Message</a>
+            <% } %>
           </article>
-
-          <article class="prov-card">
-            <div class="prov-card__top">
-              <span class="avatar avatar--lg avatar--indigo" aria-hidden="true">CE</span>
-              <div>
-                <div class="prov-card__name">Chika Eze</div>
-                <div class="prov-card__role">Certified Electrician</div>
-              </div>
-            </div>
-            <div class="prov-card__meta">
-              <span class="star">★ <b>4.8</b></span>
-              <span><b>214</b> jobs</span>
-              <span><b>2.4 km</b> away</span>
-            </div>
-            <button class="btn btn-primary btn-sm" type="button" data-book="Electrical">Book Again</button>
-            <button class="btn btn-ghost btn-sm u-mt-8" type="button" data-chat>Message</button>
-          </article>
+          <% }); %>
         </div>
+        <% } else { %>
+        <div class="lp-card">
+          <div class="empty-state">
+            <span class="empty-state__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.8 5.7a5 5 0 0 0-7.1 0L12 7.4l-1.7-1.7a5 5 0 0 0-7.1 7.1l8.8 8.8 8.8-8.8a5 5 0 0 0 0-7.1Z"/>
+              </svg>
+            </span>
+            <p class="empty-state__title">No favorite specialists yet</p>
+            <p class="empty-state__text">Specialists you've booked will appear here.</p>
+            <a class="btn btn-primary" href="/jobs/new">Book a Service</a>
+          </div>
+        </div>
+        <% } %>
       </section>
 
       <!-- ===================== Payment methods ===================== -->
@@ -318,28 +341,20 @@
         <div class="section-head">
           <div>
             <h2 id="payments-title">Payment Methods</h2>
-            <p>Cards on file — payments release after each completed job.</p>
+            <p>Arranged payments release after each completed job.</p>
           </div>
         </div>
 
         <div class="lp-card">
-          <div class="pay-row">
-            <span class="pay-row__brand" aria-hidden="true">VERVE</span>
-            <div>
-              <div class="pay-row__num">•••• •••• •••• 4821</div>
-              <div class="pay-row__meta">Expires 08/28 · Default card</div>
-            </div>
-            <span class="chip chip--green u-ml-auto">Default</span>
-            <button class="btn btn-ghost btn-sm" type="button" data-demo>Edit</button>
-          </div>
-          <div class="pay-row">
-            <span class="pay-row__brand" aria-hidden="true">MC</span>
-            <div>
-              <div class="pay-row__num">•••• •••• •••• 9034</div>
-              <div class="pay-row__meta">Expires 02/27</div>
-            </div>
-            <span class="chip u-ml-auto">Backup</span>
-            <button class="btn btn-ghost btn-sm" type="button" data-demo>Edit</button>
+          <div class="empty-state">
+            <span class="empty-state__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2.5" y="5.5" width="19" height="13" rx="2.4"/><path d="M2.5 10h19"/>
+              </svg>
+            </span>
+            <p class="empty-state__title">No payment methods yet</p>
+            <p class="empty-state__text">Adding a card is coming soon. Arranged payments release after each completed job.</p>
+            <button class="btn btn-ghost" type="button" disabled title="Card payments are coming soon">Add a payment method (coming soon)</button>
           </div>
         </div>
       </section>
@@ -353,30 +368,31 @@
           </div>
         </div>
 
-        <form class="lp-card lp-card__body" data-settings-form>
+        <form class="lp-card lp-card__body" method="post" action="/account">
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
           <div class="settings-grid">
             <div>
               <label class="field-label" for="set-name">Full name</label>
-              <input class="lp-input" id="set-name" name="name" type="text" value="<%= user.fullName %>" autocomplete="name">
+              <input class="lp-input" id="set-name" name="name" type="text" value="<%= profileData.fullName %>" autocomplete="name" required>
             </div>
             <div>
               <label class="field-label" for="set-email">Email address</label>
-              <input class="lp-input" id="set-email" name="email" type="email" value="<%= user.email %>" autocomplete="email">
+              <input class="lp-input" id="set-email" name="email" type="email" value="<%= profileData.email %>" autocomplete="email" required>
             </div>
             <div>
               <label class="field-label" for="set-phone">Phone number</label>
-              <input class="lp-input" id="set-phone" name="phone" type="tel" value="+234 801 234 5678" autocomplete="tel">
+              <input class="lp-input" id="set-phone" name="phone" type="tel" value="<%= profileData.phone || '' %>" autocomplete="tel" placeholder="+234 801 234 5678">
             </div>
             <div>
               <label class="field-label" for="set-area">Service area</label>
-              <input class="lp-input" id="set-area" name="area" type="text" value="<%= user.locationName %>" readonly>
+              <input class="lp-input" id="set-area" type="text" value="<%= profileData.locationName || 'Not set' %>" readonly>
             </div>
           </div>
 
           <div class="u-flex-wrap u-mt-18">
             <button class="btn btn-primary" type="submit">Save changes</button>
-            <button class="btn btn-ghost" type="button" data-demo>Change password</button>
-            <button class="btn btn-decline u-ml-auto" type="button" data-demo>Deactivate account</button>
+            <a class="btn btn-ghost" href="/forgot-password">Change password</a>
+            <button class="btn btn-decline u-ml-auto" type="button" data-open-modal="deactivate-modal">Deactivate account</button>
           </div>
         </form>
       </section>
@@ -396,17 +412,23 @@
           <button class="btn-close" type="button" data-close-modal aria-label="Close"></button>
         </div>
         <div class="modal-body">
+          <% if (addressesList.length) { %>
           <ul class="location-list" id="location-list">
-            <li class="location-list__group">Abuja</li>
-            <li><button class="location-option" type="button" data-area="Wuse Zone 2" data-city="Abuja">Wuse Zone 2<span>FCT</span></button></li>
-            <li><button class="location-option" type="button" data-area="Maitama" data-city="Abuja">Maitama<span>FCT</span></button></li>
-            <li><button class="location-option" type="button" data-area="Asokoro" data-city="Abuja">Asokoro<span>FCT</span></button></li>
-            <li><button class="location-option" type="button" data-area="Garki" data-city="Abuja">Garki<span>FCT</span></button></li>
-            <li><button class="location-option" type="button" data-area="Jabi" data-city="Abuja">Jabi<span>FCT</span></button></li>
-            <li class="location-list__group">Lagos</li>
-            <li><button class="location-option" type="button" data-area="Lekki Phase 1" data-city="Lagos">Lekki Phase 1<span>Lagos</span></button></li>
-            <li><button class="location-option" type="button" data-area="Ikoyi" data-city="Lagos">Ikoyi<span>Lagos</span></button></li>
+            <% addressesList.forEach(function (addr) { %>
+            <li>
+              <form action="/account/location" method="post">
+                <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                <input type="hidden" name="address_id" value="<%= addr.id %>">
+                <button class="location-option<%= addr.is_default ? ' is-active' : '' %>" type="submit">
+                  <%= addr.label ? addr.label + ' · ' : '' %><%= addr.address_line1 %><span><%= addr.city %><%= addr.is_default ? ' · Current' : '' %></span>
+                </button>
+              </form>
+            </li>
+            <% }); %>
           </ul>
+          <% } else { %>
+          <p class="empty-state__text">You don't have any saved addresses yet. Add one when you post a job and it will show up here.</p>
+          <% } %>
         </div>
         <div class="modal-footer">
           <button class="btn btn-ghost" type="button" data-close-modal>Cancel</button>
@@ -415,6 +437,34 @@
       </div>
     </div>
   </div>
+
+  <!-- ===================== Deactivate account modal ===================== -->
+  <div class="modal fade" id="deactivate-modal" tabindex="-1" role="dialog"
+       aria-modal="true" aria-labelledby="deactivate-modal-title" hidden>
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow">Danger zone</div>
+            <h2 class="modal-title" id="deactivate-modal-title">Deactivate your account?</h2>
+          </div>
+          <button class="btn-close" type="button" data-close-modal aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p>Your profile will be hidden and you will be signed out. Your bookings and history are kept, and you can ask support to restore the account later.</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" type="button" data-close-modal>Keep my account</button>
+          <form action="/account/deactivate" method="post">
+            <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+            <button class="btn btn-decline" type="submit" data-autofocus>Yes, deactivate</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/call-modal') %>
 
   <div class="modal-backdrop fade" id="lp-backdrop" hidden></div>
 

@@ -30,61 +30,7 @@
 </head>
 
 <body class="auth-body" data-auth-page="login">
-  <!-- ===================== Shared site header (css/navbar.css + js/nav.js) ===================== -->
-  <header class="site-header" id="site-header">
-    <div class="container nav">
-      <a class="brand" href="/" aria-label="LocalPros home">
-        <span class="brand__mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
-            <circle cx="12" cy="10" r="2.6"/>
-          </svg>
-        </span>
-        <span class="brand__name">Local<span class="brand__name-accent">Pros</span></span>
-      </a>
-
-      <!-- Same location pill as index; here it returns to the home selector -->
-      <a class="location-pill" id="location-pill" href="/">
-        <svg class="location-pill__icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
-          <circle cx="12" cy="10" r="2.6"/>
-        </svg>
-        <span class="location-pill__label" id="location-label">Wuse Zone 2, Abuja</span>
-        <svg class="location-pill__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m6 9 6 6 6-6"/>
-        </svg>
-        <span class="sr-only">Change location</span>
-      </a>
-
-      <!-- Links mirror index / the footer Company column -->
-      <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a class="nav-links__item" href="/#categories">Services</a>
-        <a class="nav-links__item" href="/#how-it-works">How It Works</a>
-        <% if (!isProvider) { %>
-        <a class="nav-links__item" href="/#become-provider">Become a Provider</a>
-        <% } %>
-        <a class="nav-links__item" href="/#proof">Reviews</a>
-        <a class="nav-links__item" href="#">Help Center</a>
-        <div class="nav-links__cta">
-          <%- include('partials/account-menu', { menuId: 'account-menu-mobile' }) %>
-        </div>
-      </nav>
-
-      <div class="nav-actions">
-        <%- include('partials/account-menu', { menuId: 'account-menu' }) %>
-      </div>
-
-      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
-        <svg class="nav-toggle__open" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M4 7h16M4 12h16M4 17h16"/>
-        </svg>
-        <svg class="nav-toggle__close" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6 6 18"/>
-        </svg>
-      </button>
-    </div>
-  </header>
-  <div class="nav-backdrop" id="nav-backdrop" hidden></div>
+  <%- include('partials/site-navbar', { hideBookCta: true }) %>
 
   <main class="auth-shell" id="main">
     <!-- ===================== Auth card ===================== -->
@@ -93,6 +39,16 @@
         <h1 class="auth-card__title" id="login-title">Welcome back!</h1>
         <p class="auth-card__lede">Sign in to manage your local bookings.</p>
       </div>
+
+      <% if (typeof notice !== 'undefined' && notice) { %>
+      <div class="auth-alert" role="status">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="u-mt-2">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 8v5M12 16.5v.01"/>
+        </svg>
+        <span><%= notice %></span>
+      </div>
+      <% } %>
 
       <!-- Success alert (revealed after a valid submit) -->
       <div class="auth-alert" id="login-alert" role="status" hidden>
@@ -111,8 +67,8 @@
         <span id="login-error-text"></span>
       </div>
 
-      <!-- Google OAuth (demo handler) -->
-      <button class="btn-google" type="button" data-oauth="google">
+      <!-- Google OAuth: a real link works even if JS is unavailable -->
+      <a class="btn-google" href="/auth/google" data-oauth="google">
         <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
           <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
           <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
@@ -120,7 +76,7 @@
           <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
         </svg>
         Sign in with Google
-      </button>
+      </a>
 
       <div class="auth-divider" role="separator">OR</div>
 
@@ -167,7 +123,7 @@
             <input id="li-remember" name="remember" type="checkbox">
             <label for="li-remember">Remember me</label>
           </div>
-          <a href="#" data-demo>Forgot password?</a>
+          <a href="/forgot-password">Forgot password?</a>
         </div>
 
         <!-- Primary CTA -->

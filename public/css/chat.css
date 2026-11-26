@@ -605,6 +605,12 @@ h1, h2, h3, h4, h6 { color: var(--chat-ink); letter-spacing: -.02em; font-weight
   line-height: 1;
 }
 .msg__tick.is-read { color: var(--chat-out); }
+/* Client-side "Seen" marker (conversation:read socket event). */
+.msg__seen {
+  font-size: .68rem;
+  font-weight: 700;
+  color: var(--chat-out);
+}
 .msg__caption {
   font-size: .78rem;
   color: var(--chat-muted);

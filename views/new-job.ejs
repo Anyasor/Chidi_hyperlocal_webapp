@@ -21,7 +21,9 @@
 %>
 <body class="job-body" data-page="job">
 
-  <%- include('partials/navbar') %>
+  <%- include('partials/site-navbar', {
+    locationLabel: (typeof user !== 'undefined' && user && user.locationName) || 'Set your location'
+  }) %>
 
   <main class="job-main" id="main">
     <div class="job-container">
@@ -62,6 +64,15 @@
       <form class="job-card" id="job-form" data-has-saved-address="<%= hasSavedAddress %>" novalidate>
         <% if (typeof formError !== "undefined" && formError) { %>
         <p class="field-error form-error u-mb-16" role="alert"><%= formError %></p>
+        <% } %>
+        <% if (typeof preferredProvider !== "undefined" && preferredProvider) { %>
+        <p class="job-note u-mb-16" role="note">
+          Booking again with <strong><%= preferredProvider.first_name %> <%= preferredProvider.last_name %></strong>. We'll invite them first when you post this job.
+        </p>
+        <input type="hidden" name="preferred_provider_id" value="<%= preferredProvider.id %>">
+        <% } %>
+        <% if (!categories.length) { %>
+        <p class="field-error form-error u-mb-16" role="alert">No services are available right now. Please try again later.</p>
         <% } %>
         <!-- ---------- STEP 1 · Service Details ---------- -->
         <section class="step-panel is-active" data-step="1" aria-labelledby="step1-title">

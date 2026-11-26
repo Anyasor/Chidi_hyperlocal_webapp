@@ -1,0 +1,119 @@
+<%
+  /* ------------------------------------------------------------------ *
+   * partials/wa-chat.ejs — WhatsApp-themed chat placeholder for dashboards
+   *
+   * Locals: conversations[], user, unreadTotal, inboxTime()
+   *
+   * The entire widget is driven by data-* attributes. There is deliberately
+   * NO inline <script> here: CSP is script-src 'self' / script-src-attr 'none'.
+   * public/js/chat.js binds to [data-wa-chat] and calls /api/messages/:jobId.
+   * ------------------------------------------------------------------ */
+  const waConversations =
+    typeof conversations !== "undefined" && Array.isArray(conversations) ? conversations : [];
+  const waUser = typeof user !== "undefined" && user ? user : {};
+  const waUserId = waUser.id || "";
+  const waRole = waUser.role === "provider" ? "provider" : "customer";
+  const waInitials = (name) =>
+    String(name || "")
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((word) => word[0] || "")
+      .join("")
+      .toUpperCase() || "—";
+  const waTime = (value) =>
+    typeof inboxTime === "function" ? inboxTime(value) : "";
+%>
+<section class="dash-section wa-chat" id="messages" aria-labelledby="messages-title"
+         data-wa-chat
+         data-current-user-id="<%= waUserId %>"
+         data-current-role="<%= waRole %>">
+  <div class="section-head">
+    <div>
+      <h2 id="messages-title">
+        Messages
+        <% if (typeof unreadTotal !== "undefined" && unreadTotal > 0) { %>
+          <span class="chip chip--amber msg-head__count"><%= unreadTotal %> unread</span>
+        <% } %>
+      </h2>
+      <p>Chat with the people on your active jobs — replies arrive in real time.</p>
+    </div>
+  </div>
+
+  <div class="wa-chat__shell lp-card">
+    <!-- LEFT: contacts / active jobs -->
+    <div class="wa-chat__contacts" role="list" aria-label="Active job conversations">
+      <% if (waConversations.length) { %>
+        <% waConversations.forEach(function (c, index) { %>
+          <%
+            const peerName = c.peer_name ||
+              (waRole === "provider"
+                ? ((c.customer_name || "Customer") + (c.customer_last_name ? " " + c.customer_last_name : ""))
+                : ((c.provider_name || "Your specialist") + (c.provider_last_name ? " " + c.provider_last_name : "")));
+            const jobTitle = c.job_title || "Service request";
+            const jobStatus = c.job_status || "";
+            const rawBody = c.last_message_body ? String(c.last_message_body).replace(/\s+/g, " ").trim() : "";
+            const fromMe = String(c.last_message_sender_id) === String(waUserId);
+            const preview = rawBody ? (fromMe ? "You: " + rawBody : rawBody) : "No messages yet";
+            const unread = Number(c.unread_count || 0);
+          %>
+          <button type="button"
+                  class="wa-contact<%= index === 0 ? ' is-active' : '' %>"
+                  role="listitem"
+                  data-wa-contact
+                  data-job-id="<%= c.job_id %>"
+                  data-job-title="<%= jobTitle %>"
+                  data-conversation-id="<%= c.conversation_id %>"
+                  data-peer-id="<%= c.peer_id || '' %>"
+                  data-peer-name="<%= peerName %>"
+                  data-wa-url="<%= c.wa_url || '' %>"
+                  data-preview="<%= preview %>"
+                  data-time="<%= waTime(c.last_message_at_msg) %>"
+                  data-unread="<%= unread %>"
+                  aria-pressed="<%= index === 0 ? 'true' : 'false' %>">
+            <span class="wa-contact__avatar" aria-hidden="true"><%= waInitials(peerName) %></span>
+            <span class="wa-contact__main">
+              <span class="wa-contact__top">
+                <span class="wa-contact__name"><%= peerName %></span>
+                <span class="wa-contact__time"><%= waTime(c.last_message_at_msg) %></span>
+              </span>
+              <span class="wa-contact__job"><%= jobTitle %><% if (jobStatus) { %> · <%= jobStatus %><% } %></span>
+              <span class="wa-contact__preview"><%= preview %></span>
+            </span>
+            <% if (unread) { %>
+              <span class="wa-contact__badge" aria-label="<%= unread %> unread"><%= unread > 9 ? '9+' : unread %></span>
+            <% } %>
+          </button>
+        <% }); %>
+      <% } else { %>
+        <div class="wa-chat__empty" data-wa-empty>
+          <p class="empty-state__title">No conversations yet</p>
+          <p class="empty-state__text">A thread opens automatically once a specialist is assigned to a job.</p>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- RIGHT: chat window -->
+    <div class="wa-chat__panel" data-wa-panel<%= waConversations.length ? '' : ' hidden' %>>
+      <header class="wa-chat__header" data-wa-header>
+        <span class="wa-chat__avatar" data-wa-avatar aria-hidden="true">—</span>
+        <span class="wa-chat__identity">
+          <strong data-wa-name><%= waConversations.length ? waConversations[0].peer_name : '' %></strong>
+          <small data-wa-job><%= waConversations.length ? (waConversations[0].job_title || '') : '' %></small>
+        </span>
+        <a class="wa-chat__wa-btn" data-wa-link href="#"
+           target="_blank" rel="noopener noreferrer" hidden>Open in WhatsApp</a>
+      </header>
+
+      <div class="wa-chat__feed" data-wa-feed role="log" aria-live="polite"></div>
+      <p class="wa-chat__status" data-wa-status role="status" aria-live="polite"></p>
+
+      <form class="wa-chat__composer" data-wa-form>
+        <label class="visually-hidden" for="wa-chat-input">Message</label>
+        <textarea id="wa-chat-input" rows="1" maxlength="5000"
+                  placeholder="Type a message" data-wa-input required></textarea>
+        <button class="btn btn-primary btn-sm" type="submit" data-wa-send>Send</button>
+      </form>
+    </div>
+  </div>
+</section>

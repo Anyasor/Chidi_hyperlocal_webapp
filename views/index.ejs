@@ -32,64 +32,7 @@
 </head>
 
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
-
-  <!-- ============================= HEADER / STICKY NAV ============================= -->
-  <header class="site-header" id="site-header">
-    <div class="container nav">
-      <a class="brand" href="#top" aria-label="LocalPros home">
-        <span class="brand__mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
-            <circle cx="12" cy="10" r="2.6"/>
-          </svg>
-        </span>
-        <span class="brand__name">Local<span class="brand__name-accent">Pros</span></span>
-      </a>
-
-      <!-- Location pill badge: opens the location selector modal -->
-      <button class="location-pill" id="location-pill" type="button" aria-haspopup="dialog" aria-controls="location-modal">
-        <svg class="location-pill__icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
-          <circle cx="12" cy="10" r="2.6"/>
-        </svg>
-        <span class="location-pill__label" id="location-label">Wuse Zone 2, Abuja</span>
-        <svg class="location-pill__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m6 9 6 6 6-6"/>
-        </svg>
-        <span class="sr-only">Change location</span>
-      </button>
-
-      <!-- Primary navigation (collapses into a drawer on mobile).
-           Links mirror the footer's Company column so bar and footer agree. -->
-      <nav class="nav-links" id="nav-links" aria-label="Primary">
-        <a class="nav-links__item" href="#categories">Services</a>
-        <a class="nav-links__item" href="#how-it-works">How It Works</a>
-        <% if (!isProvider) { %>
-        <a class="nav-links__item" href="#become-provider">Become a Provider</a>
-        <% } %>
-        <a class="nav-links__item" href="#proof">Reviews</a>
-        <a class="nav-links__item" href="#">Help Center</a>
-        <div class="nav-links__cta">
-          <%- include('partials/account-menu', { menuId: 'account-menu-mobile' }) %>
-        </div>
-      </nav>
-
-      <div class="nav-actions">
-        <%- include('partials/account-menu', { menuId: 'account-menu' }) %>
-      </div>
-
-      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
-        <svg class="nav-toggle__open" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M4 7h16M4 12h16M4 17h16"/>
-        </svg>
-        <svg class="nav-toggle__close" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6 6 18"/>
-        </svg>
-      </button>
-    </div>
-  </header>
-  <div class="nav-backdrop" id="nav-backdrop" hidden></div>
+  <%- include('partials/site-navbar', { homePrefix: '', locationModal: true, hideBookCta: true }) %>
 
   <main id="main">
     <!-- ============================= HERO ============================= -->
@@ -101,58 +44,21 @@
             Live in Abuja &amp; Lagos · 700+ local pros
           </p>
 
-          <h1 class="hero__title" id="hero-title">Reliable Local Experts, <span class="grad-text">Right in Your Neighborhood</span></h1>
-          <p class="hero__subtitle">Find vetted plumbers, electricians, technicians, and local specialists near you within minutes.</p>
-
-          <!-- Location-first search bar -->
-          <form class="search-bar" id="search" role="search" novalidate>
-            <div class="search-field search-field--location">
-              <label class="sr-only" for="address-input">Service address or area</label>
-              <span class="search-field__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
-                  <circle cx="12" cy="10" r="2.6"/>
-                </svg>
-              </span>
-              <input class="search-field__input" id="address-input" name="address" type="text"
-                     placeholder="Enter address or area" value="Wuse Zone 2, Abuja"
-                     autocomplete="street-address" spellcheck="false">
-              <!-- Auto-detect GPS button (Geolocation API with graceful fallback) -->
-              <button class="gps-btn" id="gps-btn" type="button" title="Use my location" aria-label="Detect my current location">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="7"/>
-                  <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/>
-                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
-                </svg>
-              </button>
-            </div>
-
-            <div class="search-field search-field--category">
-              <label class="sr-only" for="category-input">Service category</label>
-              <span class="search-field__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="7"/>
-                  <path d="m20 20-3.5-3.5"/>
-                </svg>
-              </span>
-              <!-- ARIA combobox backed by a JS-filtered listbox (dynamic filtering simulation) -->
-              <input class="search-field__input" id="category-input" name="category" type="text"
-                     placeholder="What do you need? e.g. Plumbing"
-                     autocomplete="off" role="combobox" aria-expanded="false"
-                     aria-controls="category-listbox" aria-autocomplete="list"
-                     aria-haspopup="listbox" spellcheck="false">
-              <ul class="suggestions" id="category-listbox" role="listbox" aria-label="Service suggestions" hidden></ul>
-            </div>
-
-            <button class="btn btn--primary search-bar__submit" type="submit">
-              Find Nearby Pros
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>
-              </svg>
-            </button>
-          </form>
+          <h1 class="hero__title" id="hero-title">Book trusted local pros. <span class="grad-text">Get it done fast.</span></h1>
+          <p class="hero__subtitle">From plumbing and electrical to cleaning and repairs, connect with vetted experts near you in minutes.</p>
 
           <p class="search-status" id="search-status" role="status" aria-live="polite"></p>
+
+          <!-- Popular categories quick links -->
+          <div class="hero__popular">
+            <span class="hero__popular-label">Popular:</span>
+            <div class="hero__popular-links">
+              <button type="button" class="hero__pill" data-category-quick="Plumbing">Plumbing</button>
+              <button type="button" class="hero__pill" data-category-quick="Electrical">Electrical</button>
+              <button type="button" class="hero__pill" data-category-quick="Cleaning">Cleaning</button>
+              <button type="button" class="hero__pill" data-category-quick="Appliance Repair">Appliance Repair</button>
+            </div>
+          </div>
 
           <!-- Trust metrics strip -->
           <ul class="trust-strip" aria-label="Why people trust LocalPros">
@@ -160,19 +66,19 @@
               <span class="trust-strip__icon trust-strip__icon--green" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
               </span>
-              100% Vetted Pros
-            </li>
-            <li class="trust-strip__item">
-              <span class="trust-strip__icon trust-strip__icon--amber" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" stroke="none"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
-              </span>
-              4.8/5 Rating
+              Vetted &amp; Background-Checked
             </li>
             <li class="trust-strip__item">
               <span class="trust-strip__icon trust-strip__icon--blue" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" stroke="none"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>
               </span>
-              Fast Response
+              Same-Day Availability
+            </li>
+            <li class="trust-strip__item">
+              <span class="trust-strip__icon trust-strip__icon--amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" stroke="none"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.9L12 3z"/></svg>
+              </span>
+              4.8/5 Average Rating
             </li>
           </ul>
         </div>

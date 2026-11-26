@@ -55,6 +55,17 @@
   --ease: cubic-bezier(.22, .61, .36, 1);
 }
 
+/* Shared responsive page gutter. Lives here (not in styles.css) because every
+   page loads tokens.css — auth pages and dashboards must align their container
+   and shared site header with the landing page at the same breakpoints. */
+@media (min-width: 640px) {
+  :root { --gutter: 28px; }
+}
+
+@media (min-width: 1280px) {
+  :root { --gutter: 32px; }
+}
+
 /* ==========================================================================
    Utility classes — replace the former inline style="" attributes so the CSP
    can omit style-src 'unsafe-inline'.

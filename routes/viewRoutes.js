@@ -15,9 +15,25 @@
  */
 import express from "express";
 import pool from "../config/db.js";
-import { getNearbyJobs } from "../controllers/spatialController.js";
 import { requireAuth } from "../middleware/auth.js";
 import * as mock from "../config/mockData.js";
+import { listConversationsForUser } from "../services/conversationService.js";
+import {
+  listFavoriteSpecialists,
+  listCustomerAddresses,
+  formatAddressLabel,
+} from "../services/dashboardService.js";
+import { milestoneLabel } from "../services/jobService.js";
+import {
+  listLeadsForProvider,
+  listActiveJobs,
+  getProviderStats,
+  getProviderProfile,
+  listProviderServices,
+  listActiveCategories,
+} from "../services/providerService.js";
+import { formatSchedule, areaFromAddress } from "../controllers/bookingHelper.js";
+import { toTelUrl, toWhatsAppUrl } from "../lib/phone.js";
 
 const router = express.Router();
 
@@ -32,16 +48,52 @@ function dbUnavailable(res, message) {
   });
 }
 
+/**
+ * Add the peer identity and wa.me fallback the shared chat partial needs.
+ * Kept here (not in the DB service) so mock and real rows get identical shape.
+ */
+function decorateConversations(conversations, role) {
+  return (conversations || []).map((c) => {
+    const peerIsProvider = role !== "provider";
+    const peerId = peerIsProvider ? c.provider_id : c.customer_id;
+    const peerFirst = peerIsProvider ? c.provider_name : c.customer_name;
+    const peerLast = peerIsProvider ? c.provider_last_name : c.customer_last_name;
+    const peerPhone = peerIsProvider ? c.provider_phone : c.customer_phone;
+    const peerName =
+      [peerFirst, peerLast].filter(Boolean).join(" ").trim() ||
+      (peerIsProvider ? "Your specialist" : "Customer");
+
+    return {
+      ...c,
+      peer_id: peerId || null,
+      peer_name: peerName,
+      peer_phone: peerPhone || null,
+      wa_url: toWhatsAppUrl(peerPhone),
+    };
+  });
+}
+
 /* All view routes require a signed-in session (redirect → /login).
    Only applied per-route below — never at router level — so public pages
    (/messages, /admin, 404 fallback) keep working after this router. */
 
 /* ------------------------------------------------------------------ render
    locals shared by every dashboard render */
-const DASH_STYLES = ["dashboard.css"];
-const DASH_SCRIPTS = ["/js/core.js", "/js/dashboard.js"];
-const JOB_STYLES = ["dashboard.css", "job.css"];
-const JOB_SCRIPTS = ["/js/core.js", "/js/job.js"];
+const DASH_STYLES = [
+  "dashboard.css",
+  "navbar.css",
+  "wa-chat.css",
+  "webrtc-call.css",
+];
+const DASH_SCRIPTS = [
+  "/js/core.js",
+  "/js/nav.js",
+  "/js/dashboard.js",
+  "/js/chat.js",
+  "/js/webrtc-call.js",
+];
+const JOB_STYLES = ["dashboard.css", "navbar.css", "job.css"];
+const JOB_SCRIPTS = ["/js/core.js", "/js/nav.js", "/js/job.js"];
 
 const CUSTOMER_META = {
   title: "Dashboard — LocalPros",
@@ -94,43 +146,7 @@ function categoryIconKey(categoryName) {
 }
 
 /** "Today, 2:30 PM" when the date is today, else "30 Sep 2026, 2:30 PM". */
-function formatSchedule(value) {
-  const date = new Date(value);
-  if (!value || Number.isNaN(date.getTime())) return "To be scheduled";
-  const time = date.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
-  const isToday =
-    date.toDateString() === new Date().toDateString();
-  if (isToday) return `Today, ${time}`;
-  const day = date.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-  return `${day}, ${time}`;
-}
-
-/** "8 mins ago" style relative timestamp for the provider lead feed. */
-function timeAgo(value) {
-  const date = new Date(value);
-  if (!value || Number.isNaN(date.getTime())) return "recently";
-  const mins = Math.max(1, Math.round((Date.now() - date.getTime()) / 60000));
-  if (mins < 60) return `${mins} min${mins === 1 ? "" : "s"} ago`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-  const days = Math.round(hours / 24);
-  return `${days} day${days === 1 ? "" : "s"} ago`;
-}
-
-/** Best-effort area/city extraction from a free-text address string. */
-function areaFromAddress(address, fallback = "Nearby") {
-  const parts = String(address || "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (parts.length >= 2) return parts[parts.length - 2];
-  return parts[0] || fallback;
-}
-function cityFromAddress(address, fallback = "Abuja") {
-  const parts = String(address || "").split(",").map((s) => s.trim()).filter(Boolean);
-  return parts[parts.length - 1] || fallback;
-}
+// helpers moved to controllers/bookingHelper.js
 
 /** jobs row → customer dashboard "My Bookings" table row. */
 function toCustomerJob(row) {
@@ -138,8 +154,24 @@ function toCustomerJob(row) {
   const providerName =
     [row.provider_first_name, row.provider_last_name].filter(Boolean).join(" ").trim() ||
     "Finding a pro";
+  const jobId = row.id;
+  const conversationId = row.conversation_id || null;
+  const lastMessagePreview = row.last_message_preview || row.last_message_body || '';
+  const lastMessageAt = row.last_message_at || row.last_message_at_msg || null;
+  const unreadCount = Number(row.unread_count || 0);
   return {
-    id: `LP-${row.id}`,
+    id: `LP-${jobId}`,
+    jobId,
+    providerId: row.provider_id || null,
+    providerPhone: row.provider_phone || null,
+    providerTel: toTelUrl(row.provider_phone),
+    statusKey: row.status,
+    milestone: row.latest_note || null,
+    conversationId,
+    lastMessagePreview,
+    lastMessageAt,
+    unreadCount,
+    lastActivityAt: row.last_activity_at || row.last_message_at || row.created_at,
     service:
       (row.title && row.title.trim()) || row.category_name || "Service request",
     category: row.category_name || "General",
@@ -153,41 +185,62 @@ function toCustomerJob(row) {
     status: status.label,
     filter: status.filter,
     budget: Number(row.budget_max_kobo ?? row.budget_min_kobo ?? 0),
+    // Keep the full address the customer typed; `area` is only a short label.
+    address: String(row.address || "").trim(),
     area: areaFromAddress(row.address, "Nearby"),
   };
 }
 
-/** PostGIS nearby-jobs row → provider dashboard lead card. */
-function toLead(row) {
-  const category = row.category_name || "General";
-  return {
-    id: `job-${row.id}`,
-    title: row.title,
-    description: row.description || "Details shared with matched pros.",
-    area: areaFromAddress(row.address),
-    city: cityFromAddress(row.address),
-    distance_km: row.distance_km != null ? Number(row.distance_km).toFixed(1) : "0",
-    posted: timeAgo(row.created_at),
-    category,
-    typeLabel: `${category} · Job`,
-    budgetMin: row.budget_min_kobo,
-    budgetMax: row.budget_max_kobo,
-    duration: "Flexible",
-  };
-}
+/** Job status → provider schedule pill + which actions are available. */
+const PROVIDER_STATUS = {
+  accepted: { label: "Confirmed", pill: "pill--confirmed", stage: "accepted" },
+  assigned: { label: "Confirmed", pill: "pill--confirmed", key: "assigned" },
+  in_progress: { label: "In Progress", pill: "pill--info", key: "in_progress" },
+  completed: { label: "Completed", pill: "pill--completed", key: "completed" },
+};
 
-/** jobs row (assigned to this provider) → "Active jobs" schedule item. */
+/**
+ * A job assigned to this provider → "Active jobs" row. The address is included
+ * here on purpose: it is only rendered AFTER the provider has accepted the job.
+ */
 function toSchedule(row) {
+  const meta = PROVIDER_STATUS[row.status] || PROVIDER_STATUS.accepted;
   const date = row.scheduled_at ? new Date(row.scheduled_at) : null;
   const time =
     date && !Number.isNaN(date.getTime())
       ? date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false })
       : "ASAP";
+  const customerName =
+    [row.customer_first_name, row.customer_last_name].filter(Boolean).join(" ").trim() || "Customer";
+  const note = row.latest_note || null;
+  const address = String(row.address || "").trim();
+  const lat = row.lat != null && Number.isFinite(Number(row.lat)) ? Number(row.lat) : null;
+  const lng = row.lng != null && Number.isFinite(Number(row.lng)) ? Number(row.lng) : null;
+  // A typed address has no GPS pin. Google Maps can still navigate to the
+  // address text, so prefer coordinates when we have them and fall back to the
+  // exact address the customer entered.
+  const mapDestination =
+    lat != null && lng != null ? `${lat},${lng}` : address || null;
   return {
+    jobId: row.id,
+    customerId: row.customer_id || null,
+    customerPhone: row.customer_phone || null,
+    customerTel: toTelUrl(row.customer_phone),
     time,
     title: row.title,
-    address: row.address || "Address shared privately with the customer",
-    status: "Confirmed",
+    address: address || "Address shared privately with the customer",
+    mapDestination,
+    customerName,
+    category: row.category_name || "Service",
+    statusLabel: meta.label,
+    statusPill: `pill ${meta.pill}`,
+    statusKey: row.status,
+    inProgress: row.status === "in_progress",
+    conversationId: row.conversation_id || null,
+    note,
+    noteLabel: note ? milestoneLabel(note) : "",
+    lat,
+    lng,
   };
 }
 
@@ -196,6 +249,20 @@ function toSchedule(row) {
 
 function renderCustomerMock(req, res) {
   const jobs = mock.customerJobs;
+  const userId = req.user && req.user.id;
+  // Give the fixture conversations real ownership so the view behaves like the
+  // DB-backed path (which user is the customer vs the provider). A sender of
+  // "me" in a fixture resolves to the signed-in user, so a customer-authored
+  // last message renders the "You:" preview.
+  const conversations = decorateConversations(
+    (mock.conversations || []).map((c) => ({
+      ...c,
+      customer_id: userId,
+      last_message_sender_id: c.last_message_sender_id === "me" ? userId : c.last_message_sender_id,
+    })),
+    "customer"
+  );
+  const unreadTotal = conversations.reduce((sum, c) => sum + Number(c.unread_count || 0), 0);
   return res.render("customer-dashboard", {
     ...CUSTOMER_META,
     styles: DASH_STYLES,
@@ -203,19 +270,90 @@ function renderCustomerMock(req, res) {
     user: mock.toTemplateUser(req.user),
     jobs,
     activeJob: mock.toActiveJob(mock.selectActiveJob(jobs)),
+    conversations,
+    unreadTotal,
+    usingMockData: true,
   });
 }
 
 function renderProviderMock(req, res) {
+  const userId = req.user && req.user.id;
+  // In the provider's view the peer is the customer, so ownership flips: the
+  // provider is the signed-in user and a fixture "me" row was authored by the
+  // customer (never "You:").
+  const conversations = decorateConversations(
+    (mock.conversations || []).map((c) => ({
+      ...c,
+      provider_id: userId,
+      last_message_sender_id: c.last_message_sender_id === "me" ? null : c.last_message_sender_id,
+    })),
+    "provider"
+  );
+  const unreadTotal = conversations.reduce((sum, c) => sum + Number(c.unread_count || 0), 0);
+  const services = mock.serviceCategories.slice(0, 2).map((name, i) => ({
+    category_id: i + 1,
+    name,
+    slug: name.toLowerCase(),
+  }));
+  const allCategories = mock.serviceCategories.map((name, i) => ({
+    id: i + 1,
+    name,
+    slug: name.toLowerCase(),
+  }));
+  const schedule = mock.providerSchedule.map((item) => ({
+    jobId: item.jobId,
+    time: item.time,
+    title: item.title,
+    address: item.address,
+    mapDestination: item.address,
+    customerId: item.customerId || null,
+    customerName: item.customerName || "Customer",
+    customerPhone: item.customerPhone || null,
+    customerTel: toTelUrl(item.customerPhone),
+    category: "Service",
+    statusLabel: item.status,
+    statusPill: "pill pill--confirmed",
+    statusKey: "accepted",
+    inProgress: false,
+    conversationId: item.conversationId || null,
+    note: null,
+    lat: null,
+    lng: null,
+  }));
   return res.render("provider-dashboard", {
     ...PROVIDER_META,
     styles: DASH_STYLES,
     scripts: DASH_SCRIPTS,
-    user: mock.toTemplateUser(req.user),
+    user: { ...mock.toTemplateUser(req.user), locationName: "Wuse Zone 2, Abuja" },
     isOnline: true,
     leads: mock.providerLeads,
-    schedule: mock.providerSchedule,
+    schedule,
     formatBudget: mock.formatBudget,
+    conversations,
+    unreadTotal,
+    stats: {
+      completed: 3,
+      active: schedule.length,
+      accepted: 17,
+      declined: 3,
+      acceptanceRate: 85,
+      demo: true,
+    },
+    services,
+    allCategories,
+    serviceArea: { lat: 9.063, lng: 7.484, radiusKm: 15, hasLocation: true },
+    needsSetup: false,
+    profile: {
+      strength: 100,
+      verified: true,
+      checks: [
+        { label: "Service area set", done: true },
+        { label: "Services offered", done: true },
+        { label: "Phone number on file", done: true },
+        { label: "Identity verified", done: true },
+      ],
+    },
+    usingMockData: true,
   });
 }
 
@@ -229,6 +367,7 @@ function renderJobMock(req, res, selectedCategory = "") {
     addresses: [],
     defaultAddress: null,
     selectedCategory,
+    preferredProvider: null,
   });
 }
 
@@ -261,25 +400,62 @@ router.get("/customer/dashboard", requireAuth, async (req, res) => {
            j.created_at, j.scheduled_at,
            c.name AS category_name,
            p.id AS provider_id,
+           p.phone AS provider_phone,
            p.first_name AS provider_first_name,
-           p.last_name AS provider_last_name
+           p.last_name AS provider_last_name,
+           conv.id AS conversation_id,
+           conv.last_message_at AS last_message_at,
+           (SELECT body FROM messages m WHERE m.conversation_id = conv.id ORDER BY m.created_at DESC, m.id DESC LIMIT 1) AS last_message_body,
+           (SELECT created_at FROM messages m WHERE m.conversation_id = conv.id ORDER BY m.created_at DESC, m.id DESC LIMIT 1) AS last_message_at_msg,
+           COALESCE((SELECT COUNT(*)::int FROM messages m WHERE m.conversation_id = conv.id AND m.read_at IS NULL AND m.sender_id != $1), 0) AS unread_count,
+           (SELECT e.note FROM job_status_events e WHERE e.job_id = j.id AND e.note IS NOT NULL ORDER BY e.id DESC LIMIT 1) AS latest_note,
+           GREATEST(j.created_at, conv.last_message_at) AS last_activity_at
          FROM jobs j
          LEFT JOIN service_categories c ON c.id = j.category_id
          LEFT JOIN users p ON p.id = j.provider_id
+         LEFT JOIN conversations conv ON conv.booking_id = j.id
          WHERE j.customer_id = $1
-         ORDER BY j.created_at DESC`,
+         ORDER BY COALESCE(conv.last_message_at, j.created_at) DESC, j.id DESC`,
         [userId]
       );
 
       const jobs = jobsResult.rows.map(toCustomerJob);
+      const [conversationRows, addresses, favorites] = await Promise.all([
+        listConversationsForUser(userId),
+        listCustomerAddresses(userId),
+        listFavoriteSpecialists(userId),
+      ]);
+      const conversations = decorateConversations(conversationRows, "customer");
+      // Sum from the conversation rows we already have — no second query.
+      const unreadTotal = conversations.reduce(
+        (sum, c) => sum + Number(c.unread_count || 0),
+        0
+      );
+
+      const defaultAddress = addresses.find((a) => a.is_default) || addresses[0] || null;
+      const templateUser = mock.toTemplateUser(user);
+      templateUser.locationName = formatAddressLabel(defaultAddress);
+
+      const booking = jobs.find((j) => ['pending', 'accepted', 'in_progress'].includes(j.status)) || null;
 
       return res.render("customer-dashboard", {
         ...CUSTOMER_META,
         styles: DASH_STYLES,
         scripts: DASH_SCRIPTS,
-        user: mock.toTemplateUser(user),
+        user: templateUser,
         jobs,
         activeJob: mock.toActiveJob(mock.selectActiveJob(jobs)),
+        conversations,
+        unreadTotal,
+        favorites,
+        addresses,
+        booking,
+        profile: {
+          fullName: templateUser.fullName,
+          email: user.email,
+          phone: user.phone || null,
+          locationName: templateUser.locationName,
+        },
       });
     } finally {
       client.release();
@@ -298,33 +474,46 @@ router.get("/provider/dashboard", requireAuth, async (req, res) => {
   if (!providerId) return res.redirect("/login");
 
   try {
-    const providerResult = await pool.query(
-      `SELECT
-         id, first_name, last_name, email, phone, role,
-         lat, lng, service_radius_km, verified, rating, created_at
-       FROM users
-       WHERE id = $1 AND role = 'provider'`,
-      [providerId]
-    );
-    const provider = providerResult.rows[0];
+    const provider = await getProviderProfile(providerId);
     if (!provider) {
       return res.status(404).render("error", { message: "Provider not found." });
     }
 
-    const nearbyRows = await getNearbyJobs(
-      provider.lat,
-      provider.lng,
-      Number(provider.service_radius_km) || 10
-    );
+    const [leads, activeRows, stats, services, allCategories, conversationRows] = await Promise.all([
+      listLeadsForProvider(providerId),
+      listActiveJobs(providerId),
+      getProviderStats(providerId),
+      listProviderServices(providerId),
+      listActiveCategories(),
+      listConversationsForUser(providerId),
+    ]);
+    const conversations = decorateConversations(conversationRows, "provider");
 
-    const scheduleResult = await pool.query(
-      `SELECT j.id, j.title, j.address, j.scheduled_at, j.status
-       FROM jobs j
-       WHERE j.provider_id = $1
-         AND j.status IN ('accepted', 'assigned', 'in_progress')
-       ORDER BY j.scheduled_at NULLS LAST, j.created_at ASC`,
-      [providerId]
-    );
+    const unreadTotal = conversations.reduce((sum, c) => sum + Number(c.unread_count || 0), 0);
+    const schedule = activeRows.map(toSchedule);
+
+    const hasLocation = provider.lat != null && provider.lng != null;
+    const serviceArea = {
+      lat: hasLocation ? Number(provider.lat) : null,
+      lng: hasLocation ? Number(provider.lng) : null,
+      radiusKm: Number(provider.service_radius_km) || 10,
+      hasLocation,
+    };
+    // The feed only works once we know where the provider is AND what they do.
+    const needsSetup = !hasLocation || services.length === 0;
+
+    // Profile strength is derived from real, checkable facts — nothing invented.
+    const checks = [
+      { label: "Service area set", done: hasLocation },
+      { label: "Services offered", done: services.length > 0 },
+      { label: "Phone number on file", done: Boolean(provider.phone) },
+      { label: "Identity verified", done: Boolean(provider.verified) },
+    ];
+    const profile = {
+      strength: Math.round((checks.filter((c) => c.done).length / checks.length) * 100),
+      verified: Boolean(provider.verified),
+      checks,
+    };
 
     return res.render("provider-dashboard", {
       ...PROVIDER_META,
@@ -332,9 +521,17 @@ router.get("/provider/dashboard", requireAuth, async (req, res) => {
       scripts: DASH_SCRIPTS,
       user: mock.toTemplateUser(provider),
       isOnline: true,
-      leads: nearbyRows.map(toLead),
-      schedule: scheduleResult.rows.map(toSchedule),
+      leads,
+      schedule,
+      stats,
+      services,
+      allCategories,
+      serviceArea,
+      needsSetup,
+      profile,
       formatBudget: mock.formatBudget,
+      conversations,
+      unreadTotal,
     });
   } catch (error) {
     console.error("[viewRoutes] /provider/dashboard failed:", error.message);
@@ -348,6 +545,7 @@ router.get("/jobs/new", requireAuth, async (req, res) => {
   const customerId = currentUserId(req);
   if (!customerId) return res.redirect("/login");
   const selectedCategory = String(req.query.category || "");
+  const preferredProviderId = Number.parseInt(req.query.provider, 10);
 
   try {
     const client = await pool.connect();
@@ -358,9 +556,14 @@ router.get("/jobs/new", requireAuth, async (req, res) => {
          WHERE active = true
          ORDER BY sort_order ASC, name ASC`
       );
+      // Real categories only. The demo fixtures are used ONLY when DEMO_MODE is
+      // explicitly on — a real user with no seeded categories sees an empty list
+      // rather than fabricated services.
       const categories = categoriesResult.rows.length
         ? categoriesResult.rows.map((r) => r.name)
-        : mock.serviceCategories;
+        : demoMode
+          ? mock.serviceCategories
+          : [];
 
       const addressesResult = await client.query(
         `SELECT id, label, address_line1, address_line2, city, state, country, lat, lng, is_default
@@ -371,6 +574,18 @@ router.get("/jobs/new", requireAuth, async (req, res) => {
       );
       const addresses = addressesResult.rows;
 
+      // "Book Again" carries the specialist through so the form can show them.
+      let preferredProvider = null;
+      if (Number.isInteger(preferredProviderId)) {
+        const providerResult = await client.query(
+          `SELECT id, first_name, last_name, role
+             FROM users
+            WHERE id = $1 AND role = 'provider'`,
+          [preferredProviderId]
+        );
+        preferredProvider = providerResult.rows[0] || null;
+      }
+
       return res.render("new-job", {
         ...JOB_META,
         styles: JOB_STYLES,
@@ -380,6 +595,7 @@ router.get("/jobs/new", requireAuth, async (req, res) => {
         addresses,
         defaultAddress: addresses.find((a) => a.is_default) || addresses[0] || null,
         selectedCategory,
+        preferredProvider,
       });
     } finally {
       client.release();

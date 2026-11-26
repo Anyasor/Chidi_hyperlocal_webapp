@@ -97,8 +97,8 @@ async function findUserById(id) {
 export function getForgotPassword(req, res) {
   setNoStore(res);
   res.render("forgot-password", {
-    title: "Forgot password — LocalPros",
-    metaDescription: "Request a password reset link for your LocalPros account.",
+    title: "Forgot Password — LocalPros",
+    metaDescription: "Reset your LocalPros password.",
     sent: req.query.sent === "1",
   });
 }

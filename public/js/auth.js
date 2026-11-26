@@ -78,6 +78,10 @@
 
     if (roleInput) roleInput.value = role;
 
+    // Keep the Google link in sync with the selected account type.
+    const googleLink = LP.$("[data-oauth='google']");
+    if (googleLink) googleLink.href = `/auth/google?role=${encodeURIComponent(role)}`;
+
     // The skill dropdown is required only for providers.
     if (skillSelect) {
       if (role === "provider") skillSelect.setAttribute("required", "");
@@ -345,19 +349,11 @@
   }
 
   /* =================================================================
-     5. Google OAuth + placeholder links (demo handlers)
+     5. Placeholder links (demo handlers)
+     Google OAuth is a real <a href="/auth/google"> — no JS required.
      ================================================================= */
-  LP.$$("[data-oauth='google']").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      LP.toast(
-        page === "signup"
-          ? "Google sign-up would open here — use the form for this demo."
-          : "Google sign-in would open here — use the form for this demo."
-      );
-    });
-  });
 
-  LP.$$("[data-demo]").forEach((el) => {
+  LP.$$("[data-demo]:not(body)").forEach((el) => {
     el.addEventListener("click", (e) => {
       e.preventDefault();
       LP.toast("Not wired up in this demo build.", { type: "error" });

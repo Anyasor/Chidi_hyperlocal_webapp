@@ -8,49 +8,24 @@
  */
 import passport from 'passport';
 import passportLocal from 'passport-local';
-import bcrypt from 'bcrypt';
 import pool from './db.js';
+import { verifyLocalCredentials } from '../services/authService.js';
+import './passport.google.js';
 
 const { Strategy: LocalStrategy } = passportLocal;
-
-// A real bcrypt hash (of a random throwaway string) used to run a compare even
-// when the account does not exist, so login timing does not reveal whether an
-// email/phone is registered.
-const DUMMY_PASSWORD_HASH =
-  '$2b$10$92ZCbITQ0lkL97VwUrUjle8BngDAVs1u3OWK0DWmc1q6.dSx8izTK';
 
 passport.use(
   new LocalStrategy(
     { usernameField: 'identity', passwordField: 'password' },
     async (identity, password, done) => {
       try {
-        const id = String(identity || '').trim();
-        if (!id || !password) {
-          return done(null, false, { message: 'Enter your email/phone and password.' });
+        // Timing-safe lookup + bcrypt compare + deactivated check live in the
+        // service so they can be tested without booting Passport.
+        const result = await verifyLocalCredentials(identity, password);
+        if (!result.ok) {
+          return done(null, false, { message: result.message });
         }
-
-        const result = await pool.query(
-          `SELECT id, first_name, last_name, email, phone, role, password_hash
-           FROM users
-           WHERE email = $1 OR phone = $2
-           LIMIT 1`,
-          [id.toLowerCase(), id]
-        );
-
-        const user = result.rows[0];
-        if (!user || !user.password_hash) {
-          // Equalise timing with the "user found" branch (avoids user enumeration).
-          await bcrypt.compare(String(password), DUMMY_PASSWORD_HASH);
-          return done(null, false, { message: 'Invalid email/phone or password.' });
-        }
-
-        const valid = await bcrypt.compare(String(password), user.password_hash);
-        if (!valid) {
-          return done(null, false, { message: 'Invalid email/phone or password.' });
-        }
-
-        delete user.password_hash;
-        return done(null, user);
+        return done(null, result.user);
       } catch (error) {
         return done(error);
       }
@@ -61,17 +36,33 @@ passport.use(
 // Store only the user id in the session.
 passport.serializeUser((user, done) => done(null, user.id));
 
-// Rehydrate req.user from the database on each request.
+// Rehydrate req.user from the database on each request. A deactivated account
+// no longer rehydrates, so ending the session is enough to lock it out.
 passport.deserializeUser(async (id, done) => {
   try {
     const result = await pool.query(
       `SELECT id, first_name, last_name, email, phone, role
        FROM users
-       WHERE id = $1`,
+       WHERE id = $1 AND deactivated_at IS NULL`,
       [id]
     );
     return done(null, result.rows[0] || false);
   } catch (error) {
+    // Undefined column (42703): the deactivation migration has not run yet.
+    // Fall back so a pre-migration database does not lock every user out.
+    if (error && error.code === '42703') {
+      try {
+        const result = await pool.query(
+          `SELECT id, first_name, last_name, email, phone, role
+           FROM users
+           WHERE id = $1`,
+          [id]
+        );
+        return done(null, result.rows[0] || false);
+      } catch (fallbackError) {
+        return done(fallbackError);
+      }
+    }
     return done(error);
   }
 });

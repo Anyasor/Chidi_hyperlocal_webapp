@@ -16,6 +16,7 @@
 import pool from '../config/db.js';
 import { serviceCategories as mockCategories } from '../config/mockData.js';
 import { formatNaira, nairaToKobo, parseNairaToKobo } from '../lib/money.js';
+import { notifyNewLead } from '../services/leadNotifier.js';
 
 const MIN_TITLE = 5;
 const MAX_TITLE = 120;
@@ -160,7 +161,12 @@ export async function createJob(req, res) {
   const notes = String(body.notes || '').trim().slice(0, 2000);
 
   // ---------------------------------------------------------------- address
-  const addressMode = String(body['address-mode'] || body.addressMode || 'saved');
+  // A client that sends a typed address without an explicit mode intends to
+  // use that address — never silently fall back to the saved one.
+  const hasTypedAddress = String(body.address || '').trim().length >= 8;
+  const addressMode = String(
+    body['address-mode'] || body.addressMode || (hasTypedAddress ? 'new' : 'saved')
+  );
   let address = '';
   let lat = null;
   let lng = null;
@@ -258,6 +264,25 @@ export async function createJob(req, res) {
   const radiusKm = clamp(toNum(body.radius, DEFAULT_RADIUS_KM), 1, 100);
   const photos = parsePhotos(body.photos ?? body.photoNames);
 
+  // ------------------------------------------ preferred provider ("Book Again")
+  // Optional and non-authoritative: the job still enters the normal claim/assign
+  // flow, we just remember who the customer asked for.
+  let preferredProviderId = null;
+  const rawPreferred = body.preferred_provider_id;
+  if (rawPreferred !== undefined && rawPreferred !== null && String(rawPreferred).trim() !== '') {
+    const pid = Number.parseInt(rawPreferred, 10);
+    if (Number.isInteger(pid)) {
+      const providerCheck = await pool.query(
+        `SELECT id FROM users WHERE id = $1 AND role = 'provider'`,
+        [pid]
+      );
+      if (providerCheck.rows[0]) preferredProviderId = pid;
+      else errors.preferred_provider_id = 'That specialist could not be found.';
+    } else {
+      errors.preferred_provider_id = 'That specialist could not be found.';
+    }
+  }
+
   if (Object.keys(errors).length > 0) {
     if (wantsJson(req)) {
       return res.status(400).json({
@@ -285,33 +310,62 @@ export async function createJob(req, res) {
 
   // ------------------------------------------------------------------ insert
   try {
-    const result = await pool.query(
-      `INSERT INTO jobs (
-         customer_id, category_id, title, description, notes, status,
-         address, lat, lng, service_radius_km,
-         scheduled_at, budget_min_kobo, budget_max_kobo, photos
-       )
-       VALUES ($1, $2, $3, $4, $5, 'pending', $6, $7, $8, $9, $10, $11, $12, $13)
-       RETURNING id, created_at`,
-      [
-        userId,
-        categoryId,
-        title,
-        description || null,
-        notes || null,
-        address || null,
-        lat,
-        lng,
-        radiusKm,
-        scheduledAt,
-        budgetMinKobo,
-        budgetMaxKobo,
-        JSON.stringify(photos),
-      ]
-    );
+    const baseParams = [
+      userId,
+      categoryId,
+      title,
+      description || null,
+      notes || null,
+      address || null,
+      lat,
+      lng,
+      radiusKm,
+      scheduledAt,
+      budgetMinKobo,
+      budgetMaxKobo,
+      JSON.stringify(photos),
+    ];
+
+    let result;
+    try {
+      result = await pool.query(
+        `INSERT INTO jobs (
+           customer_id, category_id, title, description, notes, status,
+           address, lat, lng, service_radius_km,
+           scheduled_at, budget_min_kobo, budget_max_kobo, photos, preferred_provider_id
+         )
+         VALUES ($1, $2, $3, $4, $5, 'pending', $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         RETURNING id, created_at`,
+        [...baseParams, preferredProviderId]
+      );
+    } catch (insertError) {
+      // 42703 = undefined_column → the preferred-provider migration has not run
+      // yet. Retry without the hint so posting a job keeps working.
+      if (insertError && insertError.code === '42703') {
+        result = await pool.query(
+          `INSERT INTO jobs (
+             customer_id, category_id, title, description, notes, status,
+             address, lat, lng, service_radius_km,
+             scheduled_at, budget_min_kobo, budget_max_kobo, photos
+           )
+           VALUES ($1, $2, $3, $4, $5, 'pending', $6, $7, $8, $9, $10, $11, $12, $13)
+           RETURNING id, created_at`,
+          baseParams
+        );
+      } else {
+        throw insertError;
+      }
+    }
 
     const jobId = result.rows[0].id;
     console.log(`[jobs] created job #${jobId} (${title}) for user ${userId}`);
+
+    // Real-time fan-out to eligible providers. Best-effort: never blocks or
+    // fails the customer's POST.
+    notifyNewLead(jobId).catch((error) =>
+      console.error("[jobs] lead notify failed:", error.message)
+    );
+
     if (wantsJson(req)) {
       return res.status(201).json({ message: 'Job posted.', jobId });
     }

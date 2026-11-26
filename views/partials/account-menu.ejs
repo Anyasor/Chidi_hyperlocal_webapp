@@ -3,13 +3,15 @@
    * partials/account-menu.ejs — public navbar account area
    *
    * Renders the logged-in profile dropdown, or the logged-out Log In /
-   * Book a Service buttons. Uses the app-wide locals provided by the
+   * Book a Service buttons. Hide the CTA with `hideBookCta` when needed.
+   * Uses the app-wide locals provided by the
    * res.locals middleware: currentUser, isProvider, dashboardHref.
    *
    * Pass a unique `menuId` when including more than once per page
    * (e.g. desktop bar + mobile drawer) to avoid duplicate element ids.
    * ------------------------------------------------------------------ */
   const menuId = locals.menuId || "account-menu";
+  const hideBookCta = locals.hideBookCta === true;
 %>
 <% if (currentUser) { %>
 <div class="profile-dropdown" data-dropdown>
@@ -45,5 +47,7 @@
 </div>
 <% } else { %>
 <a class="btn btn--ghost" href="/login">Log In</a>
+<% if (!hideBookCta) { %>
 <a class="btn btn--primary" href="/signup">Book a Service</a>
+<% } %>
 <% } %>

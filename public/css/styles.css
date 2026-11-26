@@ -1092,8 +1092,6 @@ h1, h2, h3, h4 {
 
 /* Tablet and up */
 @media (min-width: 640px) {
-  :root { --gutter: 28px; }
-
   .search-bar {
     grid-template-columns: 1fr 1fr;
     align-items: stretch;
@@ -1203,10 +1201,6 @@ h1, h2, h3, h4 {
   .search-field:focus-within { background: var(--bg-soft); border-radius: var(--r-pill); }
   .search-field + .search-field:focus-within { border-left-color: transparent; }
   .search-bar__submit { width: auto; padding-inline: 26px; }
-}
-
-@media (min-width: 1280px) {
-  :root { --gutter: 32px; }
 }
 
 @keyframes bob {

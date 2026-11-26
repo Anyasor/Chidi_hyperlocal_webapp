@@ -92,17 +92,27 @@ export async function signup(req, res) {
  * fetch clients and redirects home for browser form submissions.
  */
 export function logout(req, res, next) {
+  // Mirror the session cookie options so the browser actually drops the
+  // cookie (a mismatched secure/sameSite flag would leave it in place).
+  const cookieOptions = {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  };
+
   req.logout((err) => {
     if (err) return next(err);
     req.session.destroy((destroyErr) => {
       if (destroyErr) return next(destroyErr);
-      res.clearCookie('connect.sid');
-      res.clearCookie(csrfCookieName);
+      res.clearCookie("connect.sid", cookieOptions);
+      res.clearCookie(csrfCookieName, cookieOptions);
       // Clear the browser HTTP cache on logout (Cache Storage is cleared
       // client-side by core.js via the ?signedout=1 redirect below).
-      res.set('Clear-Site-Data', '"cache"');
-      if (req.accepts('html')) return res.redirect('/?signedout=1');
-      return res.json({ message: 'Logged out.' });
+      res.set("Clear-Site-Data", '"cache"');
+      // Browser form submissions land on the public homepage, logged out.
+      if (req.accepts("html")) return res.redirect("/?signedout=1");
+      return res.json({ message: "Logged out." });
     });
   });
 }

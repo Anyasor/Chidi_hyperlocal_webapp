@@ -9,10 +9,11 @@
     "dev": "node --watch server.js",
     "test": "node --test --test-concurrency=1",
     "test:integration": "node --test --test-concurrency=1 \"tests/integration/**/*.test.js\"",
-    "migrate": "node node_modules/node-pg-migrate/bin/node-pg-migrate.js",
-    "migrate:up": "node node_modules/node-pg-migrate/bin/node-pg-migrate.js up -f node-pg-migrate.config.cjs --envPath .env",
-    "migrate:down": "node node_modules/node-pg-migrate/bin/node-pg-migrate.js down -f node-pg-migrate.config.cjs --envPath .env",
-    "migrate:create": "node node_modules/node-pg-migrate/bin/node-pg-migrate.js create -f node-pg-migrate.config.cjs --migration-file-language sql"
+    "db:bootstrap": "node scripts/bootstrap-db.mjs",
+    "migrate": "npm run migrate:up",
+    "migrate:up": "node node_modules/node-pg-migrate/bin/node-pg-migrate.js up -f node-pg-migrate.config.cjs --database-url-var MIGRATE_DATABASE_URL --envPath .env",
+    "migrate:down": "node node_modules/node-pg-migrate/bin/node-pg-migrate.js down -f node-pg-migrate.config.cjs --database-url-var MIGRATE_DATABASE_URL --envPath .env",
+    "migrate:create": "node node_modules/node-pg-migrate/bin/node-pg-migrate.js create -f node-pg-migrate.config.cjs --database-url-var MIGRATE_DATABASE_URL --migration-file-language sql"
   },
   "engines": {
     "node": ">=22"
@@ -31,6 +32,7 @@
     "node-pg-migrate": "^7.9.1",
     "nodemailer": "^10.1.2",
     "passport": "^0.7.0",
+    "passport-google-oauth20": "^2.0.0",
     "passport-local": "^1.0.0",
     "pg": "^8.23.1",
     "socket.io": "^4.8.1"

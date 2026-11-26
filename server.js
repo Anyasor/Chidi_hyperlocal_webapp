@@ -23,8 +23,30 @@ import viewRoutes from "./routes/viewRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import passwordResetRoutes from "./routes/passwordResetRoutes.js";
 import apiRoutes from "./routes/apiRoutes.js";
+import messageRoutes from "./routes/messageRoutes.js";
+import accountRoutes from "./routes/accountRoutes.js";
+import providerRoutes from "./routes/providerRoutes.js";
+
+// Modular routers
+import customerRouter from "./routes/customer.js";
+import providerRouter from "./routes/provider.js";
+import jobsRouter from "./routes/jobs.js";
 import { requireAuth, requireAdmin } from "./middleware/auth.js";
 import { createJob } from "./controllers/jobController.js";
+import { getConversationForUser } from "./services/conversationService.js";
+import {
+  getNavCounts,
+  getUnreadNotificationCount,
+} from "./services/dashboardService.js";
+import {
+  setRealtime,
+  conversationRoom,
+  userRoom,
+  callUserRoom,
+  PROVIDERS_ROOM,
+} from "./lib/realtime.js";
+import { registerCallSignaling } from "./services/callSignaling.js";
+import { inboxTime } from "./controllers/bookingHelper.js";
 import {
   users,
   customerJobs,
@@ -40,6 +62,7 @@ import {
 import { formatNaira } from "./lib/money.js";
 import { startExpiryScheduler } from "./services/expiry.js";
 import { assertAppBaseUrl } from "./lib/appUrl.js";
+import { ensureSessionTable } from "./lib/sessionTable.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -74,20 +97,29 @@ if (process.env.TRUST_PROXY) {
 }
 
 /* ------------------------------------------------------------------ security headers
-   Strict CSP: all scripts/styles/fonts are served from 'self' (Bootstrap and
-   Inter are vendored under /public/vendor). No 'unsafe-inline' anywhere. */
+   Strict CSP: scripts/styles/fonts are self-hosted except the explicitly
+   allowed PeerJS CDN. No 'unsafe-inline' anywhere. */
 const cspDirectives = {
   defaultSrc: ["'self'"],
   baseUri: ["'self'"],
-  scriptSrc: ["'self'"],
+  scriptSrc: ["'self'", "https://unpkg.com"],
   scriptSrcAttr: ["'none'"],
   styleSrc: ["'self'"],
   imgSrc: ["'self'", "data:"],
   fontSrc: ["'self'"],
-  connectSrc: ["'self'"],
+  // Socket.IO uses ws/wss; PeerJS cloud signaling uses 0.peerjs.com.
+  connectSrc: [
+    "'self'",
+    "ws:",
+    "wss:",
+    "https://0.peerjs.com",
+    "wss://0.peerjs.com",
+  ],
+  // WebRTC <audio>/<video> elements play MediaStream blob: URLs.
+  mediaSrc: ["'self'", "blob:"],
   objectSrc: ["'none'"],
   frameAncestors: ["'none'"],
-  formAction: ["'self'"],
+  formAction: ["'self'", "https://accounts.google.com"],
 };
 // Only force HTTPS upgrades in production (would break http://localhost in dev).
 if (process.env.NODE_ENV === "production") {
@@ -113,7 +145,12 @@ const sessionStore = usePgStore
   ? new PgStore({
       pool,
       tableName: "session",
-      createTableIfMissing: true,
+      // Created explicitly below (lib/sessionTable.js) so a transient DB failure
+      // at boot cannot poison connect-pg-simple's cached table-creation promise.
+      createTableIfMissing: false,
+      // Tag store-level failures (pool/prune) so they are distinguishable from
+      // request-handler errors in the terminal.
+      errorLog: (...args) => console.error("[session-store]", ...args),
     })
   : undefined;
 
@@ -170,6 +207,21 @@ if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
   process.exit(1);
 }
 
+/* -------------------------------------------------------------- session table
+   Create the session table now, before any request can arrive. The lazy
+   `createTableIfMissing` path caches a failed attempt forever, which turns a
+   momentary DB timeout into a permanent 500 on every session request. */
+if (usePgStore) {
+  try {
+    await ensureSessionTable(pool);
+  } catch (error) {
+    console.error(
+      "[session] could not ensure the session table exists:",
+      error.message
+    );
+  }
+}
+
 /* ------------------------------------------------------------------ view engine */
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
@@ -178,6 +230,12 @@ app.set("views", path.join(__dirname, "views"));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
+
+/* Render health check. Registered before sessions/CSRF/DB access so it stays
+   cheap and cannot create a PostgreSQL session row on every probe. */
+app.get("/healthz", (_req, res) => {
+  res.status(200).type("text/plain").send("ok");
+});
 
 /* ------------------------------------------------------------------ session + auth
    Session cookie carries the login. Passport reads/writes req.user from it. */
@@ -217,13 +275,48 @@ app.use((req, res, next) => {
   res.locals.demoMode = demoMode;
   // Money is integer kobo everywhere; templates render it via this one helper.
   res.locals.formatNaira = formatNaira;
+  // Compact relative timestamps for inbox/conversation lists.
+  res.locals.inboxTime = inboxTime;
   res.locals.dashboardHref = currentUser
     ? currentUser.role === "provider"
       ? "/provider/dashboard"
       : "/customer/dashboard"
     : "/signup";
 
+  // One-shot flash message set by a previous POST (edit profile, location, …).
+  res.locals.flash = (req.session && req.session.flash) || null;
+  if (req.session && req.session.flash) delete req.session.flash;
+
+  // Safe defaults; the nav-count middleware below fills them for real.
+  res.locals.navCounts = { activeBookings: 0, activeJobs: 0, unreadMessages: 0 };
+  res.locals.unreadTotal = 0;
+  res.locals.unreadNotifications = 0;
+
   next();
+});
+
+/* ------------------------------------------------------------------ nav counts
+   Every authenticated page reads the SAME numbers from here, so the sidebar
+   badges and the bell can never disagree between pages. Computed once per GET
+   and fails soft to zeros when the database is unavailable. */
+app.use(async (req, res, next) => {
+  if (!res.locals.isAuthenticated || req.method !== "GET") return next();
+
+  const userId = req.user.id;
+  try {
+    const counts = await getNavCounts(userId);
+    res.locals.navCounts = counts;
+    res.locals.unreadTotal = counts.unreadMessages;
+  } catch (error) {
+    res.locals.navCounts = { activeBookings: 0, activeJobs: 0, unreadMessages: 0 };
+    res.locals.unreadTotal = 0;
+  }
+  try {
+    res.locals.unreadNotifications = await getUnreadNotificationCount(userId);
+  } catch (error) {
+    res.locals.unreadNotifications = 0;
+  }
+  return next();
 });
 
 /* ------------------------------------------------------------------ csrf
@@ -286,7 +379,14 @@ app.get("/login", (req, res) => {
   if (req.isAuthenticated && req.isAuthenticated()) {
     return res.redirect(req.user.role === "provider" ? "/provider/dashboard" : "/customer/dashboard");
   }
-  res.render("login");
+  res.render("login", {
+    notice:
+      String(req.query.deactivated || "") === "1"
+        ? "Your account has been deactivated and you have been signed out."
+        : String(req.query.oauth || "") === "error"
+          ? "Google sign-in was cancelled or could not be completed. Please try again."
+          : null,
+  });
 });
 app.get("/signup", (req, res) => {
   if (req.isAuthenticated && req.isAuthenticated()) {
@@ -301,13 +401,17 @@ app.use(viewRoutes);
 
 /* Public + protected pages. */
 // /messages: signed-in users only (in-app chat needs an identity).
-app.get("/messages", requireAuth, (req, res) => {
-  res.render("messages", {
-    title: "Messages — LocalPros",
-    metaDescription:
-      "LocalPros in-app chat — message your customer or provider, share photos, arrival pins and live job updates for bookings.",
-  });
-});
+// DB-backed conversation list + threads (controllers/messageController.js).
+app.use("/messages", messageRoutes);
+
+// Account mutations (edit profile, change location, deactivate). CSRF-protected.
+app.use("/", accountRoutes);
+
+// Provider-only job actions (accept/decline/status) + service area.
+app.use("/provider", providerRoutes);
+app.use("/customer", customerRouter);
+app.use("/provider", providerRouter);
+app.use("/jobs", jobsRouter);
 
 // /admin: admin role only (403 / redirect for non-admins, 401 → /login).
 app.get("/admin", requireAdmin, (req, res) => {
@@ -329,8 +433,14 @@ app.get("/dashboard/customer-mock", (req, res) => {
     title: "Dashboard — LocalPros",
     metaDescription:
       "LocalPros customer dashboard — track bookings, chat with specialists and manage your account.",
-    styles: ["dashboard.css"],
-    scripts: ["/js/core.js", "/js/dashboard.js"],
+    styles: ["dashboard.css", "navbar.css", "wa-chat.css", "webrtc-call.css"],
+    scripts: [
+      "/js/core.js",
+      "/js/nav.js",
+      "/js/dashboard.js",
+      "/js/chat.js",
+      "/js/webrtc-call.js",
+    ],
     user,
     jobs: customerJobs,
     activeJob: toActiveJob(selectActiveJob(customerJobs)),
@@ -340,17 +450,60 @@ app.get("/dashboard/customer-mock", (req, res) => {
 
 app.get("/dashboard/provider-mock", (req, res) => {
   const user = { ...users.provider, initials: initials(users.provider.fullName) };
+  const schedule = providerSchedule.map((item) => ({
+    ...item,
+    statusLabel: item.status,
+    statusPill: "pill pill--confirmed",
+    statusKey: "accepted",
+    inProgress: false,
+    note: null,
+    noteLabel: "",
+    lat: null,
+    lng: null,
+  }));
   res.render("provider-dashboard", {
     title: "Provider Dashboard — LocalPros",
     metaDescription:
       "LocalPros provider dashboard — nearby job leads, schedule, earnings and verification.",
-    styles: ["dashboard.css"],
-    scripts: ["/js/core.js", "/js/dashboard.js"],
+    styles: ["dashboard.css", "navbar.css", "wa-chat.css", "webrtc-call.css"],
+    scripts: [
+      "/js/core.js",
+      "/js/nav.js",
+      "/js/dashboard.js",
+      "/js/chat.js",
+      "/js/webrtc-call.js",
+    ],
     user,
     isOnline: true,
     leads: providerLeads,
-    schedule: providerSchedule,
+    schedule,
+    stats: { completed: 3, active: schedule.length, accepted: 17, declined: 3, acceptanceRate: 85 },
+    services: serviceCategories.slice(0, 2).map((name, i) => ({
+      category_id: i + 1,
+      name,
+      slug: name.toLowerCase(),
+    })),
+    allCategories: serviceCategories.map((name, i) => ({
+      id: i + 1,
+      name,
+      slug: name.toLowerCase(),
+    })),
+    serviceArea: { lat: 9.063, lng: 7.484, radiusKm: 15, hasLocation: true },
+    needsSetup: false,
+    profile: {
+      strength: 100,
+      verified: true,
+      checks: [
+        { label: "Service area set", done: true },
+        { label: "Services offered", done: true },
+        { label: "Phone number on file", done: true },
+        { label: "Identity verified", done: true },
+      ],
+    },
     formatBudget,
+    conversations: [],
+    unreadTotal: 0,
+    usingMockData: true,
   });
 });
 
@@ -360,8 +513,8 @@ app.get("/jobs/new-mock", (req, res) => {
     title: "Post a Job — LocalPros",
     metaDescription:
       "Post a job on LocalPros in 3 quick steps — service details, location and schedule, then budget.",
-    styles: ["dashboard.css", "job.css"],
-    scripts: ["/js/core.js", "/js/job.js"],
+    styles: ["dashboard.css", "navbar.css", "job.css"],
+    scripts: ["/js/core.js", "/js/nav.js", "/js/job.js"],
     user,
     categories: serviceCategories,
     addresses: [],
@@ -375,8 +528,52 @@ app.get("/jobs/new-mock", (req, res) => {
 app.post("/jobs/new", requireAuth, createJob);
 
 /* ------------------------------------------------------------------ sockets */
+setRealtime(io);
+
 io.on("connection", (socket) => {
-  console.log(`socket connected: ${socket.id} (user ${socket.request.user.id})`);
+  const userId = socket.request.user.id;
+  // Personal rooms: `user:` for dashboard badges, `user_` for call signaling.
+  socket.join(userRoom(userId));
+  socket.join(callUserRoom(userId));
+  // Providers also join the shared room so a claimed job can be retracted from
+  // every other provider's live lead feed at once.
+  if (socket.request.user.role === "provider") socket.join(PROVIDERS_ROOM);
+  console.log(`socket connected: ${socket.id} (user ${userId})`);
+
+  /**
+   * Join a conversation room. Membership is ALWAYS re-checked server-side;
+   * the client-supplied id is never trusted.
+   */
+  socket.on("conversation:join", async (payload = {}, ack) => {
+    const conversationId = Number.parseInt(payload.conversationId, 10);
+    if (!Number.isInteger(conversationId) || conversationId < 1) {
+      if (typeof ack === "function") ack({ ok: false });
+      return;
+    }
+    try {
+      const conversation = await getConversationForUser(conversationId, userId);
+      if (!conversation) {
+        if (typeof ack === "function") ack({ ok: false });
+        return;
+      }
+      socket.join(conversationRoom(conversationId));
+      if (typeof ack === "function") ack({ ok: true });
+    } catch (error) {
+      console.error("[socket] conversation:join failed:", error.message);
+      if (typeof ack === "function") ack({ ok: false });
+    }
+  });
+
+  socket.on("conversation:leave", (payload = {}) => {
+    const conversationId = Number.parseInt(payload.conversationId, 10);
+    if (Number.isInteger(conversationId) && conversationId > 0) {
+      socket.leave(conversationRoom(conversationId));
+    }
+  });
+
+  // Voice/video call signaling (PeerJS handles the direct media pipe).
+  registerCallSignaling(socket, io);
+
   socket.on("disconnect", () => console.log("socket disconnected:", socket.id));
 });
 
@@ -419,7 +616,13 @@ const isMain =
   process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
-  server.listen(PORT, () => {
+  // Render routes traffic to the container's public interface. Locally keep
+  // Node's default binding so the dev app is not exposed on the LAN.
+  const listen = process.env.NODE_ENV === "production"
+    ? (cb) => server.listen(PORT, "0.0.0.0", cb)
+    : (cb) => server.listen(PORT, cb);
+
+  listen(() => {
     console.log(`LocalPros running at http://localhost:${PORT}`);
   });
 

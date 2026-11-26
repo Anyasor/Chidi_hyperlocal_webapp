@@ -1,0 +1,93 @@
+<%
+  /* ------------------------------------------------------------------ *
+   * partials/call-modal.ejs — shared voice/video call UI.
+   *
+   * Included by both dashboards. public/js/webrtc-call.js binds to these
+   * data-* hooks; there is intentionally no inline script (CSP-safe).
+   * ------------------------------------------------------------------ */
+  const callUser = typeof user !== "undefined" && user ? user : {};
+%>
+<div data-webrtc-call data-call-current-user-id="<%= callUser.id || '' %>">
+  <!-- Bootstrap alert for permission/signaling errors -->
+  <div class="call-alert alert alert-danger alert-dismissible fade show"
+       data-call-alert role="alert" hidden>
+    <span data-call-alert-text></span>
+    <button type="button" class="btn-close" data-call-alert-close aria-label="Close"></button>
+  </div>
+
+  <!-- Outgoing / ringing -->
+  <div class="modal fade" id="call-outgoing-modal" tabindex="-1" role="dialog"
+       aria-modal="true" aria-labelledby="call-outgoing-title">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="call-outgoing-title">Calling…</h2>
+        </div>
+        <div class="modal-body text-center">
+          <div class="call-spinner spinner-border text-primary" role="status" aria-hidden="true"></div>
+          <p class="u-mt-16 u-mb-0">
+            Calling <strong data-outgoing-name>—</strong> (<span data-outgoing-type>voice</span>)
+          </p>
+          <p class="text-muted small u-mb-0">Waiting for them to accept…</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline-danger" type="button" data-call-cancel>Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Incoming -->
+  <div class="modal fade" id="call-incoming-modal" tabindex="-1" role="dialog"
+       aria-modal="true" aria-labelledby="call-incoming-title">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="call-incoming-title">Incoming call</h2>
+        </div>
+        <div class="modal-body text-center">
+          <p class="call-incoming__name" data-incoming-name>—</p>
+          <p class="text-muted u-mb-0">
+            <span data-incoming-type>voice</span> call · LocalPros
+          </p>
+        </div>
+        <div class="modal-footer justify-content-center">
+          <button class="btn btn-danger" type="button" data-call-decline>Decline</button>
+          <button class="btn btn-success" type="button" data-call-accept>Accept</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active call -->
+  <div class="modal fade" id="call-active-modal" tabindex="-1" role="dialog"
+       aria-modal="true" aria-labelledby="call-active-title">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title h5" id="call-active-title">
+              Call with <span data-active-name>—</span>
+            </h2>
+            <p class="text-muted small u-mb-0" data-call-timer>00:00</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="call-stage" data-call-stage>
+            <audio data-local-audio autoplay playsinline muted></audio>
+            <audio data-remote-audio autoplay playsinline></audio>
+            <div class="call-videos" data-call-videos hidden>
+              <video class="call-video call-video--remote" data-remote-video autoplay playsinline></video>
+              <video class="call-video call-video--local" data-local-video autoplay playsinline muted></video>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer justify-content-center">
+          <button class="btn btn-outline-secondary" type="button" data-toggle-mute>Mute</button>
+          <button class="btn btn-outline-secondary" type="button" data-toggle-camera hidden>Camera off</button>
+          <button class="btn btn-danger" type="button" data-call-hangup>Hang up</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

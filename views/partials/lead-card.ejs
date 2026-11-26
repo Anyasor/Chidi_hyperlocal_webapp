@@ -1,0 +1,69 @@
+<%
+  /* ------------------------------------------------------------------ *
+   * partials/lead-card.ejs — one nearby-lead card
+   *
+   * Rendered two ways from ONE source of truth:
+   *   • inlined by provider-dashboard.ejs (include with { lead, formatBudget })
+   *   • ejs.renderFile()'d by services/leadNotifier.js for the real-time
+   *     `job:new` socket push
+   *
+   * Locals: lead (see services/providerService.js toLead), formatBudget.
+   * PRIVACY: only the customer's first name is shown — never the address.
+   * ------------------------------------------------------------------ */
+  const CHIP_CLASS = {
+    Plumbing: 'chip--blue',
+    Electrical: 'chip--blue',
+    Cleaning: 'chip--green',
+    'Appliance Repair': 'chip--blue',
+    Carpentry: 'chip--blue',
+    Painting: 'chip--green'
+  };
+  const leadChip = CHIP_CLASS[lead.category] || 'chip--blue';
+  const budgetText = typeof formatBudget === 'function' ? formatBudget(lead) : '';
+  const leadJobId = lead.jobId != null ? lead.jobId : lead.id;
+  const distanceText = lead.distance_km
+    ? lead.distance_km + ' km away'
+    : 'Distance unavailable';
+%>
+<article class="lead-card<%= lead.requestedForYou ? ' lead-card--preferred' : '' %>"
+         id="<%= lead.id %>" data-job-id="<%= leadJobId %>" data-type="<%= lead.category %>"
+         data-title="<%= lead.title %>" data-desc="<%= lead.description %>"
+         data-customer="<%= lead.customerFirstName %>"
+         data-distance="<%= distanceText %>"
+         data-posted="<%= lead.posted %>" data-type-label="<%= lead.typeLabel %>"
+         data-budget="<%= budgetText %>" data-duration="<%= lead.duration %>">
+  <% if (lead.requestedForYou) { %>
+  <span class="lead-card__flag">Requested for you</span>
+  <% } %>
+  <div class="lead-card__head">
+    <h3 class="lead-card__title"><%= lead.title %></h3>
+    <% if (lead.distance_km) { %><span class="distance-badge"><%= lead.distance_km %> km</span><% } %>
+  </div>
+  <p class="lead-card__desc"><%= lead.description %></p>
+  <div class="lead-card__meta">
+    <span>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="8.5" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>
+      </svg>
+      <%= lead.customerFirstName %>
+    </span>
+    <span>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>
+      </svg>
+      Posted <%= lead.posted %>
+    </span>
+    <span class="chip <%= leadChip %>"><%= lead.category %></span>
+  </div>
+  <div class="lead-card__foot">
+    <div>
+      <span class="budget-label">Customer budget</span>
+      <span class="budget-value"><%= budgetText %></span>
+    </div>
+    <div class="lead-card__actions">
+      <button class="btn btn-ghost btn-sm" type="button" data-open-job>View Details</button>
+      <button class="btn btn-decline btn-sm" type="button" data-decline>Decline</button>
+      <button class="btn btn-success btn-sm" type="button" data-accept>Accept Job</button>
+    </div>
+  </div>
+</article>

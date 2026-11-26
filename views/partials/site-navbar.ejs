@@ -1,0 +1,167 @@
+<%
+  /* ------------------------------------------------------------------ *
+   * partials/site-navbar.ejs — the single site header
+   *
+   * Used by the marketing/auth pages, the customer/provider dashboards and the
+   * post-a-job flow. css/navbar.css + js/nav.js own layout, the mobile drawer
+   * and the account dropdown.
+   * Include it right after <body>, before the page's <main>.
+   *
+   * Optional locals:
+   *   homePrefix       — "" on the landing page so links stay in-page
+   *                      ("#categories"); "/" everywhere else so they jump
+   *                      back to the landing page ("/#categories"). Default "/".
+   *   locationModal    — true when the page renders #location-modal.
+   *                      Otherwise the pill links home.
+   *   locationLabel    — server-side location text (dashboards). When set it
+   *                      wins over the localStorage label in nav.js.
+   *   sidebarToggle    — dashboard pages: show the mobile sidebar button.
+   *   showNotifications— dashboard pages: show the notification bell.
+   *   showProviderStatus — provider dashboard: online/offline switch.
+   *   isOnline         — provider status (default true).
+   *   hideBookCta      — hide the logged-out "Book a Service" navbar button
+   *                      (used on the landing page).
+   * ------------------------------------------------------------------ */
+  const navPrefix = typeof homePrefix !== "undefined" ? homePrefix : "/";
+  const navHasLocationModal = typeof locationModal !== "undefined" && locationModal;
+  // Fall back to `user` so the partial also renders in direct-EJS tests and
+  // the DEMO_MODE mock routes (where res.locals has no signed-in user).
+  const navUser =
+    typeof currentUser !== "undefined" && currentUser
+      ? currentUser
+      : typeof user !== "undefined" && user
+        ? user
+        : null;
+  const navIsProvider = navUser
+    ? navUser.role === "provider"
+    : typeof isProvider !== "undefined" && isProvider;
+  const navDashboardHref = navUser
+    ? navIsProvider
+      ? "/provider/dashboard"
+      : "/customer/dashboard"
+    : typeof dashboardHref !== "undefined"
+      ? dashboardHref
+      : "/signup";
+  const navCsrf = typeof csrfToken !== "undefined" ? csrfToken : "";
+  const navLocation = typeof locationLabel !== "undefined" ? locationLabel : null;
+  const navHasServerLocation = navLocation !== null && navLocation !== "";
+  const navSidebar = typeof sidebarToggle !== "undefined" && sidebarToggle;
+  const navNotifications = typeof showNotifications !== "undefined" && showNotifications;
+  const navUnread = typeof unreadNotifications !== "undefined" ? Number(unreadNotifications) || 0 : 0;
+  const navShowProviderStatus =
+    typeof showProviderStatus !== "undefined" && showProviderStatus;
+  const navOnline = typeof isOnline !== "undefined" ? isOnline : true;
+  const navHideBookCta = typeof hideBookCta !== "undefined" && hideBookCta;
+  const navIsApp = navSidebar || navNotifications || navShowProviderStatus;
+%>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- ============================= HEADER / STICKY NAV ============================= -->
+<header class="site-header<%= navIsApp ? ' site-header--app' : '' %>" id="site-header">
+  <div class="container nav">
+    <% if (navSidebar) { %>
+    <button class="sidebar-toggle" type="button" data-sidebar-open
+            aria-controls="sidebar" aria-expanded="false" aria-label="Open dashboard menu">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+    </button>
+    <% } %>
+
+    <a class="brand" href="<%= navPrefix || '#top' %>" aria-label="LocalPros home">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
+          <circle cx="12" cy="10" r="2.6"/>
+        </svg>
+      </span>
+      <span class="brand__name">Local<span class="brand__name-accent">Pros</span></span>
+    </a>
+
+    <!-- Location pill: opens the selector where one exists, links home elsewhere -->
+    <% if (navHasLocationModal) { %>
+    <button class="location-pill" id="location-pill" type="button" aria-haspopup="dialog"
+            aria-controls="location-modal" data-open-modal="location-modal">
+    <% } else { %>
+    <a class="location-pill" id="location-pill" href="/">
+    <% } %>
+      <svg class="location-pill__icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/>
+        <circle cx="12" cy="10" r="2.6"/>
+      </svg>
+      <span class="location-pill__label" id="location-label"
+            <%= navHasServerLocation ? 'data-location-locked="true"' : '' %>><%= navHasServerLocation ? navLocation : "Wuse Zone 2, Abuja" %></span>
+      <svg class="location-pill__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m6 9 6 6 6-6"/>
+      </svg>
+      <span class="sr-only">Change location</span>
+    <% if (navHasLocationModal) { %>
+    </button>
+    <% } else { %>
+    </a>
+    <% } %>
+
+    <!-- Primary navigation (collapses into a drawer on mobile).
+         Links mirror the footer's Company column so bar and footer agree. -->
+    <nav class="nav-links" id="nav-links" aria-label="Primary">
+      <a class="nav-links__item" href="<%= navPrefix %>#categories">Services</a>
+      <a class="nav-links__item" href="<%= navPrefix %>#how-it-works">How It Works</a>
+      <% if (!navIsProvider) { %>
+      <a class="nav-links__item" href="<%= navPrefix %>#become-provider">Become a Provider</a>
+      <% } %>
+      <a class="nav-links__item" href="<%= navPrefix %>#proof">Reviews</a>
+      <a class="nav-links__item" href="#">Help Center</a>
+      <div class="nav-links__cta">
+        <%- include('account-menu', {
+          menuId: 'account-menu-mobile',
+          currentUser: navUser,
+          isProvider: navIsProvider,
+          dashboardHref: navDashboardHref,
+          csrfToken: navCsrf,
+          hideBookCta: navHideBookCta
+        }) %>
+      </div>
+    </nav>
+
+    <div class="nav-actions">
+      <% if (navShowProviderStatus) { %>
+      <!-- Provider availability -->
+      <label class="status-switch<%= navOnline ? ' is-online' : '' %>" id="status-switch">
+        <input type="checkbox" id="status-online"<%= navOnline ? ' checked' : '' %>>
+        <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+        <span class="status-switch__dot" aria-hidden="true"></span>
+        <span class="status-switch__text" id="status-text"><%= navOnline ? "Online" : "Offline" %></span>
+      </label>
+      <% } %>
+
+      <% if (navNotifications) { %>
+      <button class="icon-btn" type="button" data-notifications aria-label="Notifications">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.7 21a2 2 0 0 1-3.4 0"/>
+        </svg>
+        <span class="badge-count" id="notif-badge"<%= navUnread ? '' : ' hidden' %>><%= navUnread > 99 ? '99+' : navUnread %></span>
+      </button>
+      <% } %>
+
+      <%- include('account-menu', {
+        menuId: 'account-menu',
+        currentUser: navUser,
+        isProvider: navIsProvider,
+        dashboardHref: navDashboardHref,
+        csrfToken: navCsrf,
+        hideBookCta: navHideBookCta
+      }) %>
+    </div>
+
+    <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+      <svg class="nav-toggle__open" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16"/>
+      </svg>
+      <svg class="nav-toggle__close" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18"/>
+      </svg>
+    </button>
+  </div>
+</header>
+<div class="nav-backdrop" id="nav-backdrop" hidden></div>

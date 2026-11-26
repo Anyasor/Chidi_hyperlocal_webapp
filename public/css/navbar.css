@@ -1,12 +1,12 @@
 /* ==========================================================================
-   LocalPros · navbar.css — shared PUBLIC-SITE header (site chrome)
-   Loaded by: index.html, job-post.html, login.html, signup.html.
-   Deliberately NOT loaded by customer-dashboard.html, provider-dashboard.html,
-   admin.html or messages.html — those pages keep their own app bar.
+   LocalPros · navbar.css — shared SITE header (site chrome)
+   Loaded by every page that renders partials/site-navbar.ejs: the landing
+   page, auth pages, the post-a-job flow and both dashboards. Admin and
+   Messages keep their own specialist app bars.
 
    Layout, brand lockup, location pill, desktop links / mobile drawer, CTA
-   buttons and the responsive ladder all live here so every public page shows
-   the exact same navigation. Values come from css/tokens.css only.
+   buttons and the responsive ladder all live here so every page shows the
+   exact same navigation. Values come from css/tokens.css only.
 
    Page stylesheets (styles.css, job.css, auth.css) load AFTER this file, so
    everything that must not be restyled by them is scoped under .site-header
@@ -34,6 +34,24 @@
   border: 0;
 }
 
+/* Keyboard skip link — hidden until focused. Kept here (not only in
+   styles.css) because auth pages load navbar.css without the landing-page
+   stylesheet, and an unstyled link would push the header down the page. */
+.skip-link {
+  position: fixed;
+  top: 10px; left: 10px;
+  z-index: 200;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: #fff;
+  border-radius: var(--r-sm);
+  font-weight: 600;
+  font-size: .875rem;
+  transform: translateY(-160%);
+  transition: transform .2s var(--ease);
+}
+.skip-link:focus { transform: translateY(0); }
+
 /* Drawer open state locks the page behind it. */
 body.is-locked { overflow: hidden; }
 
@@ -41,6 +59,9 @@ body.is-locked { overflow: hidden; }
    component rules below (pill, toggle, links, buttons) still win over them,
    exactly like the global resets in styles.css do on index.html. */
 .site-header :where(a) { color: inherit; text-decoration: none; }
+/* Auth pages load css/auth.css, whose global `a:hover` would otherwise
+   underline the brand, nav links and CTA buttons. */
+.site-header a:hover { text-decoration: none; }
 .site-header :where(button) {
   margin: 0;
   padding: 0;
@@ -77,6 +98,7 @@ body.is-locked { overflow: hidden; }
 
 .nav {
   display: flex;
+  flex-wrap: nowrap; /* Bootstrap's .nav sets wrap; keep the bar on one line. */
   align-items: center;
   gap: 12px;
   height: var(--header-h);
@@ -288,6 +310,34 @@ body.is-locked { overflow: hidden; }
 @media (max-width: 400px) {
   .nav { gap: 8px; }
   .location-pill { max-width: 40vw; }
+}
+
+/* --------------------------------------------------------------------------
+   App pages (dashboards) — same bar, aligned to the 1440px dashboard layout.
+   Below 900px the dashboard's own sidebar replaces the marketing drawer, so
+   there is only one hamburger and the bar keeps the account actions inline.
+   -------------------------------------------------------------------------- */
+.site-header--app .container { max-width: 1440px; }
+
+@media (max-width: 899.98px) {
+  .site-header--app .nav-links,
+  .site-header--app .nav-toggle,
+  .site-header--app .nav-backdrop { display: none !important; }
+  .site-header--app .nav-actions { display: flex; margin-left: auto; }
+  /* The dashboard's own content owns location editing on small screens. */
+  .site-header--app .location-pill { display: none; }
+}
+
+@media (max-width: 767.98px) {
+  .site-header--app .status-switch { display: none; }
+}
+
+@media (max-width: 575.98px) {
+  .site-header--app .profile-trigger__meta { display: none; }
+}
+
+@media (max-width: 479.98px) {
+  .site-header--app .brand__name { display: none; }
 }
 
 /* --------------------------------------------------------------------------

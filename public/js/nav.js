@@ -18,8 +18,11 @@
      public pages link the pill back home instead, so refresh the label here —
      it is the only thing those pages need to show. */
   const locationLabel = LP.$("#location-label");
+  // Dashboard pages render the signed-in user's saved location server-side;
+  // don't let a stale localStorage value overwrite it.
+  const serverLocation = locationLabel && locationLabel.hasAttribute("data-location-locked");
   const savedLocation = LP.storage.get("lp.location", null);
-  if (locationLabel && savedLocation && savedLocation.area) {
+  if (locationLabel && !serverLocation && savedLocation && savedLocation.area) {
     locationLabel.textContent = LP.fmtLocation(savedLocation);
   }
 
@@ -45,7 +48,11 @@
     toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
     links.classList.toggle("is-open", open);
     if (backdrop) backdrop.hidden = !open;
-    document.body.classList.toggle("is-locked", open);
+    // Dashboard pages can have their own sidebar/modal open at the same time;
+    // only unlock the page when no other layer is still showing.
+    const otherLayerOpen =
+      !!document.querySelector(".sidebar.is-open, .modal.show");
+    document.body.classList.toggle("is-locked", open || otherLayerOpen);
   };
 
   const isDesktop = () => LP.mediaQuery("(min-width: 900px)").matches;
@@ -125,7 +132,10 @@
       e.stopPropagation();
       setOpen(!menu.classList.contains("show"));
     });
-    menu.addEventListener("click", () => setOpen(false));
+    // Never hide the menu while its logout form is being submitted.
+    menu.addEventListener("click", (e) => {
+      if (!e.target.closest("form")) setOpen(false);
+    });
     document.addEventListener("click", (e) => {
       if (!wrap.contains(e.target)) setOpen(false);
     });
@@ -140,6 +150,8 @@
   document.addEventListener("click", (e) => {
     const link = e.target.closest('a[href^="#"]');
     if (!link) return;
+    // Dashboard sidebar links are owned by dashboard.js (active state + spy).
+    if (link.closest(".sidebar") || link.hasAttribute("data-nav")) return;
     const id = link.getAttribute("href");
     if (!id) return;
     // Placeholder links ("#") should never jump the page.

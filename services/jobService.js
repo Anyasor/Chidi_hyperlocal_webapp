@@ -16,6 +16,7 @@
  * can point the service at an isolated database.
  */
 import pool from "../config/db.js";
+import { ensureConversation } from "./conversationService.js";
 
 export const JOB_STATUS = Object.freeze({
   PENDING: "pending",
@@ -40,6 +41,26 @@ export const JOB_STATUS_LABELS = Object.freeze({
   completed: "Completed",
   canceled: "Canceled",
 });
+
+/**
+ * Provider milestones that are NOT status changes — the `job_status` enum has
+ * no "en route"/"arrived" values. They are recorded as timeline notes so the
+ * customer can see them live without inventing new job states.
+ */
+export const JOB_MILESTONES = Object.freeze({
+  ON_MY_WAY: "on_the_way",
+  ARRIVED: "arrived",
+});
+
+const MILESTONE_LABELS = Object.freeze({
+  on_the_way: "En route",
+  arrived: "On site",
+});
+
+/** Human label for a milestone note ("" for status-change events). */
+export function milestoneLabel(note) {
+  return MILESTONE_LABELS[note] || "";
+}
 
 /** Explicit transition table: from → { to → [roles allowed to do it] }. */
 export const ALLOWED_TRANSITIONS = Object.freeze({
@@ -200,6 +221,12 @@ export async function transitionJob({
     }
 
     await recordEvent(db, { jobId, fromStatus: from, toStatus: to, actorUserId, actorRole, note });
+
+    // Auto-create the conversation once a provider is attached (same
+    // transaction, idempotent) — no pre-assignment chat threads.
+    if ((to === JOB_STATUS.ACCEPTED || to === JOB_STATUS.ASSIGNED) && current.rows[0].provider_id) {
+      await ensureConversation(db, jobId);
+    }
     return { jobId, from, to };
   });
 }
@@ -248,6 +275,59 @@ export async function claimJob({
       actorRole: "provider",
       note,
     });
+    // Same transaction: the job cannot become "accepted" without its thread.
+    await ensureConversation(db, jobId);
     return { jobId, providerId, from: JOB_STATUS.PENDING, to: JOB_STATUS.ACCEPTED };
+  });
+}
+
+/**
+ * Record a provider milestone ("on my way" / "arrived") on the timeline WITHOUT
+ * changing the job status. The event is written as from==to so the timeline
+ * stays append-only and the job's status is untouched.
+ *
+ * @param {object} params
+ * @param {number} params.jobId
+ * @param {'on_the_way'|'arrived'} params.note
+ * @param {number} [params.actorUserId]
+ * @param {string} [params.actorRole]
+ * @param {import("pg").Pool} [params.client]
+ * @returns {Promise<{jobId: number, status: string, note: string}>}
+ */
+export async function recordJobNote({
+  jobId,
+  note,
+  actorUserId = null,
+  actorRole = "provider",
+  client = pool,
+}) {
+  if (!jobId) throw new JobError("jobId is required");
+  if (!Object.values(JOB_MILESTONES).includes(note)) {
+    throw new JobTransitionError(`Unknown milestone "${note}"`);
+  }
+
+  return withTransaction(client, async (db) => {
+    const current = await db.query(
+      "SELECT status, provider_id FROM jobs WHERE id = $1 FOR UPDATE",
+      [jobId]
+    );
+    if (current.rowCount === 0) throw new JobNotFoundError(`Job ${jobId} not found`);
+
+    const status = current.rows[0].status;
+    if (!["accepted", "assigned", "in_progress"].includes(status)) {
+      throw new JobTransitionError(
+        `Job ${jobId} is "${status}" — milestones only apply to an active job`
+      );
+    }
+
+    await recordEvent(db, {
+      jobId,
+      fromStatus: status,
+      toStatus: status,
+      actorUserId,
+      actorRole,
+      note,
+    });
+    return { jobId, status, note };
   });
 }

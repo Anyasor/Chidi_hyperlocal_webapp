@@ -8,6 +8,7 @@
  * Centralising them here keeps every fallback path consistent.
  */
 import { formatNairaRange } from "../lib/money.js";
+import { toTelUrl } from "../lib/phone.js";
 
 /** Build uppercase initials from a display name ("Ada Obi" -> "AO"). */
 export function initials(name = "") {
@@ -33,7 +34,9 @@ export function toTemplateUser(dbUser = {}) {
     email: dbUser.email || "",
     role: dbUser.role || "customer",
     roleLabel: dbUser.role === "provider" ? "Service Provider" : "Customer",
-    locationName: dbUser.locationName || "Wuse Zone 2, Abuja",
+    // No fake default city: when the user has no saved address the template
+    // falls back to a neutral "Set your location" prompt.
+    locationName: dbUser.locationName || null,
   };
 }
 
@@ -92,19 +95,43 @@ export function toActiveJob(job) {
   const hasProvider = Boolean(
     job.provider && job.provider.name && job.provider.name !== "Finding a pro"
   );
+
+  // Milestones ("on the way" / "arrived") are recorded as timeline notes, not
+  // status values. They only ever move the tracker forward, never back.
+  let stepIndex = stepForLabel(job.status);
+  let eta = ACTIVE_ETA[job.status] || "In progress";
+  if (job.milestone === "on_the_way" && stepIndex < 2) {
+    stepIndex = 2;
+    eta = "Your pro is on the way";
+  }
+  if (job.milestone === "arrived" && stepIndex < 3) {
+    stepIndex = 3;
+    eta = "Your pro has arrived";
+  }
+
   return {
     id: job.id,
+    jobId: job.jobId != null ? job.jobId : null,
     title: job.service,
     category: job.category || "Service",
     schedule: job.schedule,
+    // Full typed address (the bookings table keeps this verbatim); `area` is
+    // only a compact fallback for fixtures that predate the address column.
+    address: job.address || job.area || "",
     area: job.area || "",
     statusLabel: job.status,
+    statusKey: job.statusKey || null,
+    milestone: job.milestone || null,
     live: job.filter === "active" && job.status !== "Pending",
-    eta: ACTIVE_ETA[job.status] || "In progress",
+    eta,
     providerName: hasProvider ? job.provider.name : "Finding a pro",
     providerInitials: hasProvider ? job.provider.initials : "…",
+    providerId: job.providerId || null,
+    providerPhone: job.providerPhone || null,
+    providerTel: toTelUrl(job.providerPhone),
     hasProvider,
-    stepIndex: stepForLabel(job.status),
+    conversationId: job.conversationId || null,
+    stepIndex,
   };
 }
 
@@ -130,14 +157,24 @@ export const users = {
 export const customerJobs = [
   {
     id: "LP-2481",
+    jobId: 2481,
     service: "Leak repair",
     category: "Plumbing",
     icon: "plumbing",
+    providerId: 3,
+    providerPhone: "0803 123 4567",
+    providerTel: "tel:+2348031234567",
+    statusKey: "accepted",
     provider: { name: "Yusuf Musa", initials: "YM", variant: "blue" },
     schedule: "Today, 2:30 PM",
     status: "Confirmed",
     filter: "active",
+    address: "14 Kumasi Crescent, Wuse Zone 2, Abuja",
+    area: "Wuse Zone 2",
     budget: 2500000,
+    conversationId: 9001,
+    lastMessagePreview: "I'm 10 minutes away — please unlock the gate.",
+    unreadCount: 2,
   },
   {
     id: "LP-2479",
@@ -148,7 +185,12 @@ export const customerJobs = [
     schedule: "Tomorrow, 10:00 AM",
     status: "Pending",
     filter: "active",
+    address: "8 Ademola Adetokunbo Cres, Wuse 2, Abuja",
+    area: "Wuse 2",
     budget: 1800000,
+    conversationId: 9002,
+    lastMessagePreview: "Your fan installation quote is ready for review.",
+    unreadCount: 0,
   },
   {
     id: "LP-2460",
@@ -196,66 +238,120 @@ export const customerJobs = [
   },
 ];
 
+export const conversations = [
+  /* DEMO_MODE fixtures. Shape matches listConversationsForUser() so the mock
+     path never contradicts the DB-backed dashboard. customer_id is overwritten
+     at render time (see renderCustomerMock) with the signed-in user's id. */
+  {
+    conversation_id: 9001,
+    customer_id: null,
+    provider_id: 2,
+    job_id: 2481,
+    job_title: "Leak repair",
+    customer_name: "Ada",
+    customer_last_name: "Obi",
+    provider_name: "Yusuf",
+    provider_last_name: "Musa",
+    last_message_body: "I'm 10 minutes away — please unlock the gate.",
+    last_message_sender_id: 2,
+    last_message_at_msg: new Date().toISOString(),
+    unread_count: 2,
+  },
+  {
+    conversation_id: 9002,
+    customer_id: null,
+    provider_id: 3,
+    job_id: 2479,
+    job_title: "Ceiling fan install",
+    customer_name: "Ada",
+    customer_last_name: "Obi",
+    provider_name: "Chika",
+    provider_last_name: "Eze",
+    last_message_body: "Perfect — could you come by on Saturday morning?",
+    last_message_sender_id: "me",
+    last_message_at_msg: new Date(Date.now() - 86400000).toISOString(),
+    unread_count: 0,
+  },
+];
+
 export const providerLeads = [
   {
     id: "lead-1",
+    jobId: 2481,
     title: "Burst pipe under kitchen sink",
     description:
       "Water supply line burst this morning and the shut-off valve is stuck. Needs urgent repair before evening.",
-    area: "Wuse Zone 2",
-    city: "Abuja",
+    customerFirstName: "Ada",
+    requestedForYou: true,
     distance_km: 1.2,
     posted: "8 mins ago",
     category: "Plumbing",
-    typeLabel: "Plumbing · Emergency",
+    categorySlug: "plumbing",
+    typeLabel: "Plumbing job",
     budgetMin: 1800000,
     budgetMax: 2500000,
-    duration: "About 2 hours",
+    duration: "Flexible",
   },
   {
     id: "lead-2",
+    jobId: 2479,
     title: "Install 3 ceiling fans",
     description:
       "Three bedrooms need ceiling fans installed. Wiring and switches already in place — just mounting and testing.",
-    area: "Maitama",
-    city: "Abuja",
+    customerFirstName: "Tunde",
+    requestedForYou: false,
     distance_km: 3.4,
     posted: "21 mins ago",
     category: "Electrical",
-    typeLabel: "Electrical · Installation",
+    categorySlug: "electrical",
+    typeLabel: "Electrical job",
     budgetMin: 1200000,
     budgetMax: null,
-    duration: "About 90 minutes",
+    duration: "Flexible",
   },
   {
     id: "lead-3",
+    jobId: 2460,
     title: "Deep clean — 4-bedroom flat",
     description:
       "Move-out deep clean for a furnished 4-bedroom flat. Includes kitchen, two bathrooms and balcony.",
-    area: "Asokoro",
-    city: "Abuja",
+    customerFirstName: "Ngozi",
+    requestedForYou: false,
     distance_km: 5.1,
     posted: "40 mins ago",
     category: "Cleaning",
-    typeLabel: "Cleaning · Deep clean",
+    categorySlug: "cleaning",
+    typeLabel: "Cleaning job",
     budgetMin: 4500000,
     budgetMax: null,
-    duration: "About 5 hours",
+    duration: "Flexible",
   },
 ];
 
 export const providerSchedule = [
   {
+    jobId: 2490,
+    customerId: 7,
+    customerName: "Ada Obi",
+    customerPhone: "0803 123 4567",
+    customerTel: "tel:+2348031234567",
     time: "09:00",
     title: "AC not cooling — split unit",
     address: "14 Kumasi Crescent, Wuse Zone 2 · Ada Obi",
     status: "Confirmed",
+    conversationId: 9001,
   },
   {
+    jobId: 2491,
+    customerId: 8,
+    customerName: "Ngozi Umeh",
+    customerPhone: "0805 987 6543",
+    customerTel: "tel:+2348059876543",
     time: "14:30",
     title: "Geyser installation",
     address: "52 Usuma Street, Maitama · Ngozi Umeh",
     status: "Confirmed",
+    conversationId: null,
   },
 ];
 

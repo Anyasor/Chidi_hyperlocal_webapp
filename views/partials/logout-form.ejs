@@ -1,0 +1,21 @@
+<%
+  /* ------------------------------------------------------------------ *
+   * partials/logout-form.ejs — CSRF-protected POST logout.
+   *
+   * Rendered in the dashboard sidebars so signing out never depends on
+   * JavaScript opening the profile dropdown. POST /logout destroys the
+   * session, clears the auth + CSRF cookies, and redirects to the homepage
+   * (logged out) at "/?signedout=1".
+   * ------------------------------------------------------------------ */
+%>
+<form class="sidebar-logout" action="/logout" method="post">
+  <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+  <button type="submit" class="sidebar-link sidebar-link--logout">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/>
+      <path d="M10 17l5-5-5-5"/>
+      <path d="M15 12H3"/>
+    </svg>
+    Log out
+  </button>
+</form>
