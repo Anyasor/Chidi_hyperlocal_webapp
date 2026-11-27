@@ -94,25 +94,29 @@
     </div>
 
     <!-- RIGHT: chat window -->
-    <div class="wa-chat__panel" data-wa-panel<%= waConversations.length ? '' : ' hidden' %>>
+    <div class="wa-chat__panel" data-wa-panel>
       <header class="wa-chat__header" data-wa-header>
         <span class="wa-chat__avatar" data-wa-avatar aria-hidden="true">—</span>
         <span class="wa-chat__identity">
-          <strong data-wa-name><%= waConversations.length ? waConversations[0].peer_name : '' %></strong>
-          <small data-wa-job><%= waConversations.length ? (waConversations[0].job_title || '') : '' %></small>
+          <strong data-wa-name><%= waConversations.length ? waConversations[0].peer_name : 'No conversation selected' %></strong>
+          <small data-wa-job><%= waConversations.length ? (waConversations[0].job_title || '') : 'Accept a job to start chatting' %></small>
         </span>
         <a class="wa-chat__wa-btn" data-wa-link href="#"
            target="_blank" rel="noopener noreferrer" hidden>Open in WhatsApp</a>
       </header>
 
-      <div class="wa-chat__feed" data-wa-feed role="log" aria-live="polite"></div>
+      <div class="wa-chat__feed" data-wa-feed role="log" aria-live="polite">
+        <% if (!waConversations.length) { %>
+          <p class="wa-chat__feed-note" data-wa-feed-note>Your messages will appear here once a specialist is assigned to a job.</p>
+        <% } %>
+      </div>
       <p class="wa-chat__status" data-wa-status role="status" aria-live="polite"></p>
 
       <form class="wa-chat__composer" data-wa-form>
         <label class="visually-hidden" for="wa-chat-input">Message</label>
         <textarea id="wa-chat-input" rows="1" maxlength="5000"
-                  placeholder="Type a message" data-wa-input required></textarea>
-        <button class="btn btn-primary btn-sm" type="submit" data-wa-send>Send</button>
+                  placeholder="Type a message" data-wa-input required<%= waConversations.length ? '' : ' disabled' %>></textarea>
+        <button class="btn btn-primary btn-sm" type="submit" data-wa-send<%= waConversations.length ? '' : ' disabled' %>>Send</button>
       </form>
     </div>
   </div>

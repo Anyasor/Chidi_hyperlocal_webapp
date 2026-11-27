@@ -260,6 +260,19 @@ test("the customer Messages section is a WhatsApp-themed split-screen chat", asy
   assert.ok(!/<script\b/i.test(section), "no inline script inside the chat section");
 });
 
+test("the chat interface stays visible when there are no conversations", async () => {
+  const html = await renderDashboard();
+
+  assert.ok(html.includes("data-wa-panel"), "chat panel is always mounted");
+  assert.ok(
+    !/data-wa-panel[^>]*\bhidden\b/.test(html),
+    "empty state does not hide the chat UI"
+  );
+  assert.ok(html.includes("data-wa-input"), "composer is present");
+  assert.ok(html.includes("Accept a job to start chatting"), "empty state explains next step");
+  assert.match(html, /data-wa-input[^>]*disabled/, "composer is disabled with no thread");
+});
+
 /* ------------------------------------------------------------- demo mode */
 
 test("the Demo-data banner shows only when fixtures are used", async () => {

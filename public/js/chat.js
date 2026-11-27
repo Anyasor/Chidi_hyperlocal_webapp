@@ -504,6 +504,9 @@
     if (!contact) return;
     stopPolling();
 
+    if (input) input.disabled = false;
+    if (sendBtn) sendBtn.disabled = false;
+
     contacts.forEach((el) => {
       const active = el === contact;
       el.classList.toggle("is-active", active);
@@ -590,6 +593,12 @@
     if (document.visibilityState === "visible" && current) loadThread({ silent: true });
   });
 
-  // Preselect the first active job, matching the highlighted contact in the EJS.
-  if (contacts.length) activateContact(contacts[0]);
+  // Preselect the first active job, or leave the interface visible but disabled.
+  if (contacts.length) {
+    activateContact(contacts[0]);
+  } else {
+    if (input) input.disabled = true;
+    if (sendBtn) sendBtn.disabled = true;
+    setStatus("Accept a job to start chatting.");
+  }
 })();
