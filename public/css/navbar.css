@@ -84,7 +84,9 @@ body.is-locked { overflow: hidden; }
 .site-header {
   position: sticky;
   top: 0;
-  z-index: 90;
+  /* Above .nav-backdrop (94) so the hamburger stays tappable while the
+     mobile drawer is open. */
+  z-index: 96;
   background: rgba(255, 255, 255, .86);
   backdrop-filter: saturate(180%) blur(12px);
   -webkit-backdrop-filter: saturate(180%) blur(12px);
@@ -162,7 +164,7 @@ body.is-locked { overflow: hidden; }
 .nav-links {
   position: fixed;
   inset: var(--header-h) 0 auto 0;
-  z-index: 95;
+  z-index: 97;
   display: none;
   flex-direction: column;
   gap: 4px;
