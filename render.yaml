@@ -4,7 +4,8 @@ services:
   - type: web
     name: localpros
     runtime: node
-    plan: 0.5c-512mb
+    # Demo/testing plan: sleeps after ~15 minutes idle. Upgrade for real traffic.
+    plan: free
     numInstances: 1
     region: oregon
     buildCommand: npm ci
@@ -96,4 +97,5 @@ databases:
     databaseName: localpros
     user: localpros
     postgresMajorVersion: "16"
-    plan: 0.5c-1g
+    # Free Postgres expires 30 days after creation. Upgrade before storing real data.
+    plan: free

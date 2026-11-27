@@ -83,8 +83,9 @@ Use your custom domain instead if you add one.
 ## 5. Render settings that matter
 
 - Health check path: `/healthz`
-- Web plan: `0.5c-512mb` or higher; do not use `free` for real traffic.
-- Database plan: `0.5c-1g` or higher.
+- Blueprint plans are currently `free` for demo/testing.
+- Free web services sleep after ~15 minutes idle; upgrade before real traffic.
+- Free Postgres expires 30 days after creation; upgrade before storing real data.
 - Instance count: **1** until a Redis adapter is added for Socket.IO.
 - `TRUST_PROXY=1` is already set in `render.yaml`.
 - `DB_SSL=true` and `DB_SSL_REJECT_UNAUTHORIZED=false` are already set for
