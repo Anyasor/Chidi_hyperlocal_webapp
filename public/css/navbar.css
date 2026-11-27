@@ -340,6 +340,19 @@ body.is-locked { overflow: hidden; }
   .site-header--app .brand__name { display: none; }
 }
 
+/* Shared compact footer (dashboards + job flow). The markup already uses
+   Bootstrap centering utilities; keep them explicit on phones. */
+@media (max-width: 639.98px) {
+  .site-footer .site-footer__links {
+    justify-content: center;
+    text-align: center;
+  }
+  .site-footer .site-footer__copy {
+    text-align: center;
+    margin-inline: auto;
+  }
+}
+
 /* --------------------------------------------------------------------------
    9. Account area (logged-in profile dropdown / logged-out buttons)
    -------------------------------------------------------------------------- */

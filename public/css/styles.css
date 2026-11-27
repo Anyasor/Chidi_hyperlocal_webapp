@@ -1090,6 +1090,27 @@ h1, h2, h3, h4 {
   50% { box-shadow: 0 0 0 7px rgba(18, 146, 79, .05); }
 }
 
+/* Phones: the stacked homepage footer centres its brand, links and legal row. */
+@media (max-width: 639.98px) {
+  .footer-grid {
+    text-align: center;
+    justify-items: center;
+  }
+  .footer-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .footer-brand__text { margin-inline: auto; }
+  .footer-links { justify-items: center; }
+  .footer-bottom {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
 /* Tablet and up */
 @media (min-width: 640px) {
   .search-bar {
