@@ -1458,6 +1458,60 @@ button.quick-card {
   .active-job { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; }
 }
 
+/* Provider Active Jobs: keep time + status on one row, but let the long title,
+   address and (up to seven) action buttons use the full card width. */
+@media (max-width: 767.98px) {
+  .schedule-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+  .schedule-item__time { grid-area: 1 / 1; }
+  .schedule-item__pill {
+    grid-area: 1 / 2;
+    justify-self: end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .schedule-item__title {
+    grid-area: 2 / 1 / 3 / 3;
+    overflow-wrap: anywhere;
+  }
+  .schedule-item__details {
+    grid-area: 3 / 1 / 4 / 3;
+    overflow-wrap: anywhere;
+  }
+  .schedule-item__actions {
+    grid-area: 4 / 1 / 5 / 3;
+    width: 100%;
+  }
+  .schedule-item__actions .btn { flex: 1 1 auto; }
+}
+
+/* Customer provider details: drop the call/video buttons onto their own row
+   instead of squeezing the name beside them. */
+@media (max-width: 767.98px) {
+  .pro-line { flex-wrap: wrap; align-items: flex-start; }
+  .pro-line > div:not(.pro-line__actions) {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+  .pro-line__actions {
+    width: 100%;
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+  .pro-line__actions .btn { flex: 1 1 auto; }
+}
+
+/* Favorite specialist cards become single-column tap targets. */
+@media (max-width: 575.98px) {
+  .fav-grid { grid-template-columns: 1fr; }
+  .prov-card__top { align-items: flex-start; }
+  .prov-card__name { overflow-wrap: anywhere; }
+  .prov-card .btn { width: 100%; }
+}
+
 /* Sidebar becomes an offcanvas drawer below 992px */
 @media (max-width: 991.98px) {
   .sidebar-toggle { display: grid; }
