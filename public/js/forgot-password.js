@@ -43,11 +43,13 @@
       fieldError.textContent = "";
       fieldError.hidden = true;
       email.removeAttribute("aria-invalid");
+      email.classList.remove("is-invalid");
       return;
     }
     fieldError.textContent = message;
     fieldError.hidden = false;
     email.setAttribute("aria-invalid", "true");
+    email.classList.add("is-invalid");
   }
 
   function clearAlert() {
@@ -90,6 +92,7 @@
   function showSuccess() {
     setBusy(false);
     if (spinner) spinner.hidden = true;
+    setFieldError("");
 
     form.hidden = true;
     if (lede) lede.hidden = true;
