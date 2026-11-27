@@ -123,6 +123,18 @@ describe("forgot/reset password HTTP", { skip }, () => {
     const html = await res.text();
     assert.match(html, /name="csrf-token"/);
     assert.match(html, /action="\/forgot-password"/);
+    assert.match(html, /class="auth-card"/, "uses the shared auth-card layout");
+    assert.ok(!/Book a Service/.test(html), "booking CTA is hidden on this auth page");
+  });
+
+  it("invalid email re-renders the no-JS form with a field error", async () => {
+    const csrf = await csrfFrom();
+    const res = await formPost("/forgot-password", { email: "not-an-email" }, csrf);
+    assert.equal(res.status, 400);
+    const html = await res.text();
+    assert.match(html, /Enter a valid email address/);
+    assert.match(html, /value="not-an-email"/, "typed email is preserved");
+    assert.match(html, /action="\/forgot-password"/);
   });
 
   it("GET /reset-password shows one identical invalid state for unknown/used/expired tokens", async () => {

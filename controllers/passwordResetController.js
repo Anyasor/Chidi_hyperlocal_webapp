@@ -75,6 +75,17 @@ function resetUrlFor(token) {
   return url.toString();
 }
 
+/** Locals for both GET and validation-error re-renders of /forgot-password. */
+function forgotPageLocals({ sent = false, error = "", email = "" } = {}) {
+  return {
+    title: "Forgot password — LocalPros",
+    metaDescription: "Reset your LocalPros password.",
+    sent,
+    error,
+    email,
+  };
+}
+
 async function findUserByEmail(email) {
   const result = await pool.query(
     "SELECT id, email, password_hash FROM users WHERE lower(email) = $1 LIMIT 1",
@@ -96,11 +107,7 @@ async function findUserById(id) {
 /** GET /forgot-password */
 export function getForgotPassword(req, res) {
   setNoStore(res);
-  res.render("forgot-password", {
-    title: "Forgot Password — LocalPros",
-    metaDescription: "Reset your LocalPros password.",
-    sent: req.query.sent === "1",
-  });
+  res.render("forgot-password", forgotPageLocals({ sent: req.query.sent === "1" }));
 }
 
 /** GET /reset-password?token=… — validates without consuming. */
@@ -127,29 +134,40 @@ export async function getResetPassword(req, res, next) {
 /** POST /forgot-password — always the same generic answer. */
 export async function postForgotPassword(req, res, next) {
   try {
-    const email = normalizeEmail(req.body && req.body.email);
+    setNoStore(res);
+    const rawEmail =
+      req.body && typeof req.body.email === "string" ? req.body.email : "";
+    const email = normalizeEmail(rawEmail);
 
-    if (isValidEmail(email)) {
-      const user = await findUserByEmail(email);
-      if (user && user.password_hash) {
-        const ttl = resetTtlMinutes();
-        const { token } = await createResetToken({
-          userId: user.id,
-          ip: clientIp(req),
-          userAgent: req.headers["user-agent"],
-        });
-        if (token) {
-          const resetUrl = resetUrlFor(token);
-          queue(() =>
-            sendPasswordResetEmail({ to: user.email, resetUrl, expiresMinutes: ttl })
-          );
-        }
-      } else {
-        // Unknown account / no password set: do comparable work (dummy hash)
-        // so the response time matches the "account exists" path.
-        await bcrypt.compare(email, DUMMY_PASSWORD_HASH);
+    if (!isValidEmail(email)) {
+      // Same dummy work as the unknown-account path, but a clear validation
+      // error. This reveals nothing about whether an account exists.
+      await bcrypt.compare(email, DUMMY_PASSWORD_HASH);
+      const message = "Enter a valid email address.";
+      if (wantsJson(req)) return res.status(400).json({ error: message });
+      return res.status(400).render(
+        "forgot-password",
+        forgotPageLocals({ error: message, email: rawEmail })
+      );
+    }
+
+    const user = await findUserByEmail(email);
+    if (user && user.password_hash) {
+      const ttl = resetTtlMinutes();
+      const { token } = await createResetToken({
+        userId: user.id,
+        ip: clientIp(req),
+        userAgent: req.headers["user-agent"],
+      });
+      if (token) {
+        const resetUrl = resetUrlFor(token);
+        queue(() =>
+          sendPasswordResetEmail({ to: user.email, resetUrl, expiresMinutes: ttl })
+        );
       }
     } else {
+      // Unknown account / no password set: do comparable work (dummy hash)
+      // so the response time matches the "account exists" path.
       await bcrypt.compare(email, DUMMY_PASSWORD_HASH);
     }
 
