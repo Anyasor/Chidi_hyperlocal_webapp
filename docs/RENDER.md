@@ -53,12 +53,14 @@ Leave `TURN_*` blank if you only need STUN.
 The start command is:
 
 ```bash
-npm run db:bootstrap && npm run migrate:up && npm start
+npm run db:bootstrap && npm run migrate:up && npm run seed:categories && npm start
 ```
 
 `db:bootstrap` applies `docs/sql/schema.sql` only when the baseline tables are
 missing, so a fresh Render database works automatically and an existing database
-is untouched. Pending migrations then run on every deploy.
+is untouched. Pending migrations then run on every deploy. `seed:categories`
+inserts the six active booking categories needed by `/jobs/new`; it is idempotent
+and never adds demo users or sample jobs.
 
 Optional sample data can still be applied manually once:
 

@@ -9,7 +9,7 @@ services:
     numInstances: 1
     region: oregon
     buildCommand: npm ci
-    startCommand: npm run db:bootstrap && npm run migrate:up && npm start
+    startCommand: npm run db:bootstrap && npm run migrate:up && npm run seed:categories && npm start
     healthCheckPath: /healthz
 
     envVars:

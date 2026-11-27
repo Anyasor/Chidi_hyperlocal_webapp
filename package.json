@@ -10,6 +10,7 @@
     "test": "node --test --test-concurrency=1",
     "test:integration": "node --test --test-concurrency=1 \"tests/integration/**/*.test.js\"",
     "db:bootstrap": "node scripts/bootstrap-db.mjs",
+    "seed:categories": "node scripts/seed-categories.mjs",
     "migrate": "npm run migrate:up",
     "migrate:up": "node node_modules/node-pg-migrate/bin/node-pg-migrate.js up -f node-pg-migrate.config.cjs --database-url-var MIGRATE_DATABASE_URL --envPath .env",
     "migrate:down": "node node_modules/node-pg-migrate/bin/node-pg-migrate.js down -f node-pg-migrate.config.cjs --database-url-var MIGRATE_DATABASE_URL --envPath .env",
