@@ -32,8 +32,9 @@
 <script src="/socket.io/socket.io.js"></script>
 <!-- Bootstrap 5 JS bundle (self-hosted) -->
 <script src="/vendor/bootstrap/bootstrap.bundle.min.js" defer></script>
-<!-- PeerJS v1.5.5 (WebRTC wrapper); CSP allows this origin in server.js -->
-<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js" defer></script>
 <% pageScripts.forEach(function (src) { %>
 <script src="<%= src.charAt(0) === "/" ? src : "/js/" + src %>" defer></script>
 <% }); %>
+<!-- PeerJS v1.5.5 (WebRTC wrapper) loads last: a slow CDN must not delay
+     core.js / nav.js / dashboard.js, which own the mobile menu controls. -->
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js" defer></script>

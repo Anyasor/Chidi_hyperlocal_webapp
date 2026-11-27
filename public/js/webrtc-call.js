@@ -621,11 +621,12 @@
 
   /* ------------------------------------------------------------------ buttons */
 
-  document.addEventListener("DOMContentLoaded", function () {
-    init();
-  });
-
-  if (document.readyState !== "loading") init();
+  // PeerJS is deferred last so it cannot block the dashboard scripts that own
+  // the mobile menu. Wait until DCL/load, when the CDN script has settled,
+  // before touching window.Peer.
+  document.addEventListener("DOMContentLoaded", init, { once: true });
+  window.addEventListener("load", init, { once: true });
+  if (document.readyState === "complete") init();
 
   /* Expose only the small control surface needed by the modal buttons. This is
      still external JS — no inline handlers are used in EJS. */

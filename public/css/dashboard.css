@@ -292,7 +292,9 @@ h1, h2, h3, h4 { color: var(--ink); letter-spacing: -0.02em; font-weight: 800; }
   border-right: 1px solid var(--line);
   overflow-y: auto;
   overscroll-behavior: contain;
-  z-index: 1040;
+  /* Must stay above .sidebar-backdrop (1039) or taps on menu links hit the
+     overlay instead of the drawer on phones. */
+  z-index: 1045;
 }
 .sidebar__caption {
   padding: 10px 12px 6px;
@@ -381,7 +383,7 @@ h1, h2, h3, h4 { color: var(--ink); letter-spacing: -0.02em; font-weight: 800; }
 .sidebar-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1044;
+  z-index: 1039;
   background: rgba(15, 23, 42, .45);
   opacity: 0;
   visibility: hidden;
